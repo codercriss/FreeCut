@@ -21,21 +21,54 @@ export const posterIdOf = (mediaId: string): string => `${mediaId}:poster`;
 /** The filmstrip sprite (many frames in one image) for a video. */
 export const stripIdOf = (mediaId: string): string => `${mediaId}:strip`;
 
+/** Thrown when a media write fails twice; its message keeps BOTH causes so a screenshot of it is enough to diagnose. */
+export class MediaWriteError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MediaWriteError";
+  }
+}
+
+const describeError = (e: unknown): string =>
+  e instanceof Error || (typeof e === "object" && e !== null && "name" in e)
+    ? `${(e as { name?: string }).name ?? "Error"}: ${(e as { message?: string }).message ?? ""}`.trim()
+    : String(e);
+
+/**
+ * Store a blob. On iPhone a big `File` handed straight over by the file / photo picker can fail to be "prepared" for
+ * IndexedDB (WebKit's `UnknownError` / `NotReadableError`: it still points at the picker's temporary copy). So if the
+ * first write fails for any reason except being out of space, read the bytes once into memory and write that copy.
+ * (Out of space is reported as such, untouched: retrying cannot help.)
+ */
 export async function putMedia(
   id: string,
   blob: Blob,
   now: number = Date.now(),
   meta?: unknown,
+  write: (store: "media", value: unknown) => Promise<unknown> = idbPut,
 ): Promise<void> {
-  const rec: MediaRecord = {
+  const record = (b: Blob): MediaRecord => ({
     id,
-    blob,
-    mime: blob.type,
-    bytes: blob.size,
+    blob: b,
+    mime: b.type,
+    bytes: b.size,
     at: now,
     ...(meta === undefined ? {} : { meta }),
-  };
-  await idbPut("media", rec);
+  });
+  try {
+    await write("media", record(blob));
+  } catch (first) {
+    if (isQuotaError(first)) throw first;
+    try {
+      const copy = new Blob([await blob.arrayBuffer()], { type: blob.type });
+      await write("media", record(copy));
+    } catch (second) {
+      if (isQuotaError(second)) throw second;
+      throw new MediaWriteError(
+        `${describeError(first)} — retry from memory: ${describeError(second)}`,
+      );
+    }
+  }
 }
 
 export async function getMedia(id: string): Promise<Blob | undefined> {

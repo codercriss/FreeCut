@@ -1,3 +1,8 @@
+/* The bottom safe-area inset (home indicator). Rules below use var(--safe-bottom); until now nothing defined it, so it
+   silently counted as 0 (L-063). */
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
 .ve-scroll {
   box-sizing: border-box;
   width: 100%;
@@ -2063,7 +2068,7 @@
   position: fixed;
   z-index: 40;
   left: 50%;
-  bottom: calc(var(--safe-bottom, 0px) + 74px);
+  bottom: calc(var(--safe-bottom, 0px) + 12px);
   transform: translateX(-50%);
   width: min(420px, calc(100% - 24px));
   display: flex;
@@ -2077,6 +2082,11 @@
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
+}
+/* Phone with the bottom tool strip showing (the media sheet is closed): sit above the strip, not on top of it.
+   When the sheet is open it covers the whole screen and there is no strip, so the toast stays low (L-063). */
+.ve-scroll-m:not(:has(.ve-mob-sheet.open)) > .ve-toast {
+  bottom: calc(var(--safe-bottom, 0px) + 72px);
 }
 .ve-app:not(.ve-mobile) ~ .ve-toast,
 .ve-scroll:not(.ve-scroll-m) > .ve-toast {

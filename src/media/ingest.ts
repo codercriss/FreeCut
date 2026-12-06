@@ -99,10 +99,20 @@ async function ingestOne(
   }
 }
 
+export const GENERIC_FAIL = "Something went wrong while importing this file.";
+
+/** What went wrong, in a few words a person can screenshot for support ("UnknownError: Error preparing Blob…"). */
+const detailOf = (e: unknown): string => {
+  const name = typeof e === "object" && e !== null ? (e as { name?: unknown }).name : undefined;
+  const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+  const text = `${typeof name === "string" ? name : "Error"}${msg ? `: ${msg}` : ""}`;
+  return text.length > 220 ? `${text.slice(0, 217)}…` : text;
+};
+
 const messageOf = (e: unknown): string => {
   if (e instanceof ProbeError) return e.message;
   if (isQuotaError(e)) return NO_SPACE;
-  return "Something went wrong while importing this file.";
+  return `${GENERIC_FAIL} (${detailOf(e)})`;
 };
 
 /**

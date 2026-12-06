@@ -230,6 +230,31 @@ describe("AudioEngine — decoding", () => {
     expect(r.ctx.decoded).toEqual([]);
   });
 
+  it("tells the listener, once, why a file has no sound (undecodable or too big)", async () => {
+    const r = rig(
+      { bad: file(0), big: new Blob([new Uint8Array(10).fill(7)]), good: file(8) },
+      { decodeBytes: 5, cacheBytes: 1e9 },
+    );
+    const told: Array<[string, string, string | undefined]> = [];
+    r.engine.onSilent = (id, reason) => told.push([id, reason.why, reason.detail]);
+    r.engine.unlock();
+    // "bad" fails to decode (the fake throws EncodingError for a 0-second file); "big" is 10 bytes, over the 5-byte limit;
+    // "good" is 4 bytes and decodes fine
+    const plan = planOf(
+      item({ mediaId: "bad" }),
+      item({ mediaId: "big" }),
+      item({ mediaId: "good" }),
+    );
+    await r.engine.prepare(plan);
+    await r.engine.prepare(plan); // asking again must not tell again
+    expect([...told].sort((a, b) => a[0].localeCompare(b[0]))).toEqual([
+      ["bad", "undecodable", "Error: EncodingError"],
+      ["big", "too-big", undefined],
+    ]);
+    expect(r.engine.silent.get("big")).toEqual({ why: "too-big" });
+    expect(r.engine.silent.has("good")).toBe(false);
+  });
+
   it("forgets the oldest decoded sound once the memory limit is passed", async () => {
     // each 10 s file is 10×100 samples × 2 channels × 4 bytes = 8000 bytes; the limit holds one
     const r = rig({ a: file(10), b: file(10) }, { decodeBytes: 1e9, cacheBytes: 9000 });

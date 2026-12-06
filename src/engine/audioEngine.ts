@@ -72,9 +72,20 @@ export function peakToLevel(peak: number): number {
   return Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
 }
 
+/** Why a file plays without sound: too big to decode on purpose, or the browser could not decode it. */
+export interface SilentReason {
+  why: "too-big" | "undecodable";
+  /** The browser's own words for an undecodable file ("EncodingError: Decoding failed"), for diagnosis. */
+  detail?: string;
+}
+
 export class AudioEngine implements AudioOut {
   /** Files whose sound was left out on purpose because they are too big to decode. */
   readonly skipped = new Set<string>();
+  /** Every file that has no sound, and why. A person is told (see `onSilent`) instead of hearing nothing. */
+  readonly silent = new Map<string, SilentReason>();
+  /** Called once per file the first time it turns out to have no usable sound. */
+  onSilent: ((id: string, reason: SilentReason) => void) | null = null;
   private readonly env: EngineEnv;
   private readonly limits: EngineLimits;
   private ctx: ContextLike | null = null;
@@ -218,12 +229,22 @@ export class AudioEngine implements AudioOut {
       if (!blob) return null;
       if (blob.size > this.limits.decodeBytes) {
         this.skipped.add(id);
+        this.markSilent(id, { why: "too-big" });
         return null;
       }
       return await ctx.decodeAudioData(await blob.arrayBuffer());
-    } catch {
+    } catch (e) {
+      const name = typeof e === "object" && e !== null ? (e as { name?: string }).name : undefined;
+      const msg = e instanceof Error ? e.message : "";
+      this.markSilent(id, { why: "undecodable", detail: [name, msg].filter(Boolean).join(": ") });
       return null;
     }
+  }
+
+  private markSilent(id: string, reason: SilentReason): void {
+    if (this.silent.has(id)) return;
+    this.silent.set(id, reason);
+    this.onSilent?.(id, reason);
   }
 
   /** Forget the oldest decoded sounds once more than `cacheBytes` are held. */

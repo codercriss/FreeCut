@@ -10,6 +10,7 @@ import {
   getMediaRecord,
   isQuotaError,
   listMediaIds,
+  MediaWriteError,
   mediaKeysOfAsset,
   posterIdOf,
   putMedia,
@@ -187,5 +188,52 @@ describe("sweepOrphanMedia — must never delete anything still needed", () => {
   });
   it("is a no-op on an empty store", async () => {
     expect(await sweepOrphanMedia()).toBe(0);
+  });
+});
+
+describe("putMedia on a picker file iOS cannot prepare for IndexedDB (L-063)", () => {
+  const unknown = () =>
+    Object.assign(new Error("Error preparing Blob/File data"), { name: "UnknownError" });
+
+  it("retries once from a memory copy and stores the same bytes", async () => {
+    const seen: Blob[] = [];
+    let calls = 0;
+    const write = async (_s: "media", v: unknown) => {
+      calls += 1;
+      seen.push((v as { blob: Blob }).blob);
+      if (calls === 1) throw unknown();
+    };
+    const original = blob("video-bytes");
+    await putMedia("m1", original, 1, undefined, write);
+    expect(calls).toBe(2);
+    expect(seen[1]).not.toBe(original); // a fresh, memory-backed blob
+    expect(seen[1].size).toBe(original.size);
+    expect(seen[1].type).toBe("video/mp4");
+  });
+
+  it("does not retry when the disk is full — that is reported as it is", async () => {
+    let calls = 0;
+    const quota = Object.assign(new Error("full"), { name: "QuotaExceededError" });
+    const write = async () => {
+      calls += 1;
+      throw quota;
+    };
+    await expect(putMedia("m2", blob("x"), 1, undefined, write)).rejects.toBe(quota);
+    expect(calls).toBe(1);
+  });
+
+  it("when the retry fails too, the error carries BOTH causes", async () => {
+    const write = async () => {
+      throw unknown();
+    };
+    const e = await putMedia("m3", blob("x"), 1, undefined, write).catch((x) => x);
+    expect(e).toBeInstanceOf(MediaWriteError);
+    expect(e.message).toContain("UnknownError: Error preparing Blob/File data");
+    expect(e.message).toContain("retry from memory");
+  });
+
+  it("still stores normally in IndexedDB (no retry needed)", async () => {
+    await putMedia("m4", blob("hello"));
+    expect((await getMedia("m4"))?.size).toBe(5);
   });
 });

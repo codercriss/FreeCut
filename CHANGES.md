@@ -1,65 +1,47 @@
-# CHANGES — v1.4.8 → v1.4.9 (60 fps / slow-decoder A/V drift re-tuned — 1b.2 item 1)
+# CHANGES — v1.4.9 → v1.4.10 (phone report: silent clips, un-importable iPhone videos, toast position, CI)
 
-**This is a real code fix** to the picture-sync controller (`src/engine/drift.ts`) plus its tests. Nothing else in
-`src/` changed. It is the first of 1b.2's three items (high-fps A/V desync).
+From your phone session + CI #21. **Honest status per item** (full detail: `Knowledge_Contribution.md` L-063).
 
-## What the measurement showed (it was not what we guessed)
+| # | What you saw | Status | What changed |
+|---|---|---|---|
+| 1 | **CI red** (chromium-phone, `media.spec.ts:113`; webkit too) | **Fixed in code — CI must confirm.** Not reproducible in my sandbox | The phone branch of "add to timeline" read the timecode right after setting `scrollLeft` (a set-then-read race, same as L-057). It now waits with `expect.poll`. |
+| 2 | **iPhone `.mov` (4K / 1080p, 30 / 60 fps) won't import** — "Something went wrong…" | **Cause not yet known — made fixable.** Leading suspect: WebKit failing to store a big picker `File` in IndexedDB | `putMedia` retries once from an in-memory copy (not when the disk is full). The import message now ends with the browser's own error, e.g. "(UnknownError: …)". |
+| 3 | **TikTok 60 fps: picture smooth, no sound** | **Cause not yet known — no longer silent** | If a clip's sound can't be decoded (or is too big to decode) the toast now says so, with the browser's reason. No fallback yet — I want to see the real error first. |
+| 4 | **Toasts too high on iPhone** | **Fixed — device-unverified** | `--safe-bottom` was *never defined* (two rules used it, so it counted as 0). Defined now. Phone toast: low (12 px + safe area) over the open media sheet, above the tool strip when the sheet is closed. |
+| 5 | "device." text under the card | Not a bug | It is the library's empty-state text showing behind the toast. |
 
-L-060(a) suspected 60 fps itself. I rebuilt the playback loop in headless Chromium and measured 30 and 60 fps:
-
-- **Healthy decoder:** the old controller was already fine at both rates — 0 rate changes, drift ≤ 18 ms.
-- **Main-thread stalls:** they don't move the picture in Chromium (decode runs off the main thread).
-- **A decoder running a few percent below real time** (what your iPhone report shows: clock 0.97×, 5–9 % of visible
-  frames skipped): the old controller left the picture **> 45 ms behind the sound for 53–56 % of frames at 0.97×
-  and 100 % at 0.94×** — the same at 30 and 60 fps. Two reasons: the ±80 ms dead zone is wider than the ~45 ms at
-  which sound-ahead-of-picture is noticeable, and a ±6 % speed nudge cannot beat a decoder that is 6 % slow.
-  60 fps clips just push a phone harder, so they hit it first.
-
-## The fix
-
-| | before | now |
-|---|---|---|
-| Dead zone, picture **behind** the sound | ±80 ms | **45 ms** |
-| Dead zone, picture **ahead** | ±80 ms | 80 ms (unchanged — much less visible) |
-| Release the correction at | 20 ms | **15 ms** |
-| Speed-up when behind | 6 % | **10 %** |
-| Slow-down when ahead | 6 % | 6 % (unchanged) |
-
-Measured after: **1–4 % of frames** more than 45 ms behind at 0.97× and 0.94×, at 30 and 60 fps; still **0 rate
-changes** on a healthy decoder; about 1.8 rate changes per second while chasing a slow decoder (the L-054 bug was 35/s).
-
-## Limits (please read)
-
-- **Not verified on the phone.** The slow decoder is emulated; rate changes could still stutter iOS in a way
-  headless Chromium can't show. Phone test P4 / P11 in `Handover.md §10` is the real check.
-- A decoder slower than about **0.91×** cannot be fixed by speed nudges at all (0.90 × 1.10 < 1). That is what the
-  preview proxies (1b.2 item 2) are for — it is the next item.
+**1.4.9 lip-sync test (P11): still open.** A clip with no sound can't show A/V drift, so the TikTok clip tells us
+nothing about it. Use a clip that has sound (a phone-recorded one once import works, or any 60 fps clip with audio).
 
 ## Verification (run here)
 
-typecheck · lint · **470 unit tests in 41 files** (459 + 11 new: asymmetric dead zone, and a deterministic slow-decoder
-simulation at 24/30/60 fps — the new tests fail with the old constants) · build — all green. Playwright e2e not
-re-run (app behaviour outside `drift.ts` is unchanged; CI remains the source of truth for WebKit).
+typecheck · lint · **477 unit tests in 42 files** (+7 new) · build — green. Chromium e2e **23 passed / 3 skipped on
+both chromium-desktop and chromium-phone** (includes a new phone test for the toast position). **WebKit cannot run here
+— CI is the check for it.**
 
 ## How to update
 
-1. Upload the files below (all replace existing ones). Nothing new, nothing to delete.
-2. Commit; check Actions is green.
-3. **On your iPhone:** import a **60 fps** clip, add it, press Play and watch lips/claps against the sound for 30 s+.
-   Tell me: better, same or worse? any new stutter? (Also try the heavy clip — if it still lags, that is the proxy item.)
+1. Import the new JSON into CodeMini, commit, push, wait for Actions.
+2. **If CI is still red**, send me the failed step's lines that start with `Expected` / `Received` (just above the stack),
+   for chromium and for webkit — one number decides it.
+3. **On the iPhone:**
+   - Import the same `.mov` again. If it still fails, **screenshot the toast** — it now ends with the real error text.
+   - Press Play on a clip with sound; if it is silent, the toast now says why — screenshot it.
+   - Watch the import toast: it should sit just above the bottom edge. Tell me if it looks too low or too spaced.
 
-## Changed files (7)
+## Changed / new files
 
-- `CHANGES.md` *(this note)*
-- `src/engine/drift.ts` *(asymmetric dead zone, new constants, comments)*
-- `src/engine/drift.test.ts` *(updated + slow-decoder simulation tests)*
-- `Knowledge_Contribution.md` *(L-062 added; L-060(a) marked as superseded)*
-- `Handover.md` *(header: version / delivered / next)*
-- `Roadmap.md` *(1b.2 item 1 status)*
-- `package.json` / `package-lock.json` *(version 1.4.9)*
+- `e2e/media.spec.ts` *(polling fix + phone toast test)*
+- `src/media/mediaStore.ts`, `src/media/mediaStore.test.ts` *(retry from memory)*
+- `src/media/ingest.ts`, `src/media/ingest.test.ts` *(real error in the message)*
+- `src/engine/audioEngine.ts`, `src/engine/audioEngine.test.ts` *(why a clip is silent)*
+- `src/engine/soundNotice.ts` **(new)**, `src/engine/soundNotice.test.ts` **(new)**
+- `src/engine/playback.tsx` *(wires the engine to the notice)*
+- `src/editor/ImportToast.tsx` *(shows silent clips)*
+- `src/styles/editor.css` *(`--safe-bottom`, toast position)*
+- `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `Roadmap.md`, `package.json`, `package-lock.json`
 
-## What's next (1b.2)
+## What's next
 
-Item 2 — heavy-clip handling / preview proxies (`OffscreenCanvas` / worker downscale on import above a
-resolution × bitrate threshold; export still uses the original). Then item 3 — pre-warm the next clip at a cut and
-move the filmstrip encode off the main thread.
+Depends on what the new messages say: a storage failure points to a chunked-write import path; a sound failure points to
+a `<video>`-element audio fallback; then 1b.2 item 2 (preview proxies) as planned.

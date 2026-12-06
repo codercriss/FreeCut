@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { validateProject } from "../model/schema";
 import { createSampleProject } from "../model/sample";
 import { addAssets } from "../store/commands";
-import { ingestFiles, NO_SPACE, NOT_MEDIA, type ImportItem, type IngestDeps } from "./ingest";
+import {
+  GENERIC_FAIL,
+  ingestFiles,
+  NO_SPACE,
+  NOT_MEDIA,
+  type ImportItem,
+  type IngestDeps,
+} from "./ingest";
 import { ProbeError, type Probe } from "./probe";
 
 const file = (name: string, type = "", size = 10) =>
@@ -167,7 +174,8 @@ describe("ingestFiles", () => {
       }),
     });
     const r = await ingestFiles([file("a.mp4", "video/mp4")], d);
-    expect(r.failed[0].message).toBe("Something went wrong while importing this file.");
+    // generic sentence + the real cause, so a screenshot is enough to diagnose it
+    expect(r.failed[0].message).toBe(`${GENERIC_FAIL} (Error: weird)`);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
   });

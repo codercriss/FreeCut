@@ -79,6 +79,34 @@ test("one bad file doesn't stop the good ones", async ({ page, isMobile }) => {
   await expect(tile(page, "photo.png")).toBeVisible();
 });
 
+test("phone: the toast sits low over the open media sheet, and above the tool strip once the sheet is closed", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phone layout only");
+  await openLibrary(page, true);
+  await importFiles(page, [fx("broken.mp4")]); // an error toast stays until dismissed
+  await expect(toast(page)).toContainText("Nothing was imported");
+
+  // sheet open: no tool strip at the bottom, so the toast hugs the bottom (12 px + the home-indicator inset,
+  // which is 0 in the test browser; on an iPhone it is about 34 px)
+  const vh = page.viewportSize()!.height;
+  const low = await toast(page).boundingBox();
+  expect(vh - (low!.y + low!.height)).toBeLessThanOrEqual(24);
+  expect(vh - (low!.y + low!.height)).toBeGreaterThanOrEqual(8);
+
+  // sheet closed: the tool strip is back at the bottom; the toast must not sit on top of it
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator(".ve-mob-sheet.open")).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      const t = await toast(page).boundingBox();
+      const strip = await page.locator(".ve-mob-toolbar").boundingBox();
+      return t!.y + t!.height <= strip!.y + 1;
+    })
+    .toBe(true);
+});
+
 test("add to timeline: the clip lands at the end, the project grows, the player shows the real picture", async ({
   page,
   isMobile,
@@ -110,7 +138,9 @@ test("add to timeline: the clip lands at the end, the project grows, the player 
   } else {
     await clickScrub(page, 0.99);
   }
-  expect(toFrame(await nowTimecode(page))).toBeGreaterThanOrEqual(1678);
+  // The scroll event (phone) / click (desktop) reaches the player a frame later and the timecode follows the
+  // throttled screen state, so wait for it instead of reading it at once (L-057: set-then-read is a race).
+  await expect.poll(async () => toFrame(await nowTimecode(page))).toBeGreaterThanOrEqual(1678);
   await loaded(page.locator("img.ve-stage-img"));
 });
 

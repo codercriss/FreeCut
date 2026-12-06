@@ -13,6 +13,7 @@ import { useProjectStore } from "../store/ProjectContext";
 import { planAudio } from "./audioPlan";
 import { holdBusy } from "./busy";
 import { createAudioEngine } from "./audioEngineEnv";
+import { noteSilent } from "./soundNotice";
 import type { AudioEngine } from "./audioEngine";
 import { Transport } from "./transport";
 import { videoSync } from "./videoSync";
@@ -92,6 +93,15 @@ export function PlaybackProvider({
   );
   const timing = useRef({ fps, totalFrames });
   timing.current = { fps, totalFrames };
+
+  // A clip whose sound cannot be decoded plays silently; tell the person instead of leaving them guessing (L-063).
+  useEffect(() => {
+    if (!engine) return undefined;
+    engine.onSilent = (id, reason) => noteSilent(id, reason);
+    return () => {
+      engine.onSilent = null;
+    };
+  }, [engine]);
 
   const transport = useMemo(
     () =>
