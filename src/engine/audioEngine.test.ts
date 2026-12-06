@@ -10,6 +10,7 @@ import {
   type EngineLimits,
   type GainLike,
   type NodeLike,
+  type RescueOption,
   type SourceLike,
 } from "./audioEngine";
 
@@ -102,7 +103,11 @@ interface Rig {
   sessions: number;
 }
 
-function rig(files: Record<string, Blob | undefined>, limits?: EngineLimits): Rig {
+function rig(
+  files: Record<string, Blob | undefined>,
+  limits?: EngineLimits,
+  rescue?: EngineEnv["rescue"],
+): Rig {
   const ctx = new FakeCtx();
   const reads: string[] = [];
   const state = { sessions: 0 };
@@ -115,6 +120,7 @@ function rig(files: Record<string, Blob | undefined>, limits?: EngineLimits): Ri
     prepareSession: () => {
       state.sessions += 1;
     },
+    rescue,
   };
   const engine = new AudioEngine(env, limits);
   return {
@@ -357,5 +363,90 @@ describe("AudioEngine — meter", () => {
 
   it("reads zero before the context exists", () => {
     expect(rig({}).engine.levels()).toEqual([0, 0]);
+  });
+});
+
+describe("AudioEngine — rescuing sound the browser would not decode (L-064)", () => {
+  /** A re-wrapped sound whose first byte is its length in seconds (0 = cannot be decoded), like `file()`. */
+  const option = (seconds: number, over: Partial<RescueOption> = {}): RescueOption => ({
+    data: new Uint8Array([seconds, 1, 2, 3]).buffer,
+    leadSec: 0,
+    how: "adts",
+    decodedBytes: 100,
+    ...over,
+  });
+  const plan1 = () => planOf(item({ mediaId: "m1", offsetSec: 1, lengthSec: 5 }));
+
+  it("plays the rescued sound when the browser refuses the file, skipping the decoder delay", async () => {
+    const r = rig({ m1: file(0) }, undefined, async () => [option(3, { leadSec: 0.5 })]);
+    r.engine.unlock();
+    r.engine.onSilent = () => {
+      throw new Error("should not be told: it plays");
+    };
+    await r.engine.prepare(plan1());
+    r.engine.start(plan1(), 10);
+    expect(r.ctx.sources).toHaveLength(1);
+    // starts 1 s in PLUS the 0.5 s lead; only 3 − 1.5 = 1.5 s of sound is left to play
+    expect(r.ctx.sources[0].startArgs).toEqual([10, 1.5, 1.5]);
+    expect(r.engine.rescued.get("m1")).toBe("adts");
+    expect(r.engine.silent.size).toBe(0);
+  });
+
+  it("tries the next option when the first cannot be decoded", async () => {
+    const r = rig({ m1: file(0) }, undefined, async () => [option(0), option(2, { how: "m4a" })]);
+    r.engine.unlock();
+    await r.engine.prepare(plan1());
+    expect(r.engine.rescued.get("m1")).toBe("m4a");
+    expect(r.engine.silent.size).toBe(0);
+  });
+
+  it("reports BOTH the browser's refusal and the rescue's when nothing works", async () => {
+    const r = rig({ m1: file(0) }, undefined, async () => [option(0)]);
+    r.engine.unlock();
+    await r.engine.prepare(plan1());
+    expect(r.engine.silent.get("m1")).toEqual({
+      why: "undecodable",
+      detail: "Error: EncodingError; rescue: Error: EncodingError",
+    });
+  });
+
+  it("rescues a file too big to read whole — only its sound is read", async () => {
+    const r = rig({ m1: file(9) }, { decodeBytes: 2, cacheBytes: 1e9 }, async () => [option(4)]);
+    r.engine.unlock();
+    await r.engine.prepare(plan1());
+    expect(r.ctx.decoded).toEqual([4]); // the whole file was never handed to the decoder
+    expect(r.engine.rescued.get("m1")).toBe("adts");
+    expect(r.engine.skipped.has("m1")).toBe(false);
+  });
+
+  it("a too-big file with nothing to rescue is still 'too big'", async () => {
+    const r = rig({ m1: file(9) }, { decodeBytes: 2, cacheBytes: 1e9 }, async () => []);
+    r.engine.unlock();
+    await r.engine.prepare(plan1());
+    expect(r.engine.silent.get("m1")).toEqual({ why: "too-big" });
+    expect(r.engine.skipped.has("m1")).toBe(true);
+  });
+
+  it("does not try a rescue whose decoded sound could never be kept in memory", async () => {
+    const r = rig({ m1: file(9) }, { decodeBytes: 2, cacheBytes: 1000 }, async () => [
+      option(4, { decodedBytes: 5000 }),
+    ]);
+    r.engine.unlock();
+    await r.engine.prepare(plan1());
+    expect(r.ctx.decoded).toEqual([]);
+    expect(r.engine.silent.get("m1")).toEqual({ why: "too-big" });
+  });
+
+  it("never touches the rescue when the browser decodes the file itself", async () => {
+    let calls = 0;
+    const r = rig({ m1: file(6) }, undefined, async () => {
+      calls += 1;
+      return [option(3)];
+    });
+    r.engine.unlock();
+    await r.engine.prepare(plan1());
+    expect(calls).toBe(0);
+    expect(r.ctx.decoded).toEqual([6]);
+    expect(r.engine.rescued.size).toBe(0);
   });
 });

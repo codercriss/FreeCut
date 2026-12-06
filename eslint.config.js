@@ -36,4 +36,10 @@ export default tseslint.config(
     files: ["*.config.{js,ts}", "e2e/**/*.ts"],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Small Node scripts (CI helpers) print to the console on purpose.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { "no-console": "off" },
+  },
 );

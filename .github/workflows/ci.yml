@@ -38,10 +38,14 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}-desktop --project=${{ matrix.browser }}-phone
+      - name: Digest of what failed and why
+        if: failure()
+        run: node scripts/ci-failures.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-report-${{ matrix.browser }}
           path: |
             playwright-report
+            playwright-results.json
             test-results

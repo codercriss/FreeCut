@@ -28,7 +28,11 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [["list"], ["html", { open: "never" }]],
+  // On CI also write a JSON report: `scripts/ci-failures.mjs` turns it into a short digest of what failed and why, because
+  // the log of a long run only shows its tail.
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }], ["json", { outputFile: "playwright-results.json" }]]
+    : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:4173",
     trace: "retain-on-failure",

@@ -1,4 +1,5 @@
 import { getMedia } from "../media/mediaStore";
+import { rescueAudio } from "../media/mp4Audio";
 import { AudioEngine, type ContextLike } from "./audioEngine";
 
 type ContextCtor = new () => ContextLike;
@@ -16,6 +17,13 @@ export function createAudioEngine(): AudioEngine | null {
   return new AudioEngine({
     createContext: () => new Ctor(),
     readBlob: (mediaId) => getMedia(mediaId),
+    rescue: async (blob) =>
+      (await rescueAudio(blob)).map((r) => ({
+        data: r.data,
+        leadSec: r.leadSec,
+        how: r.how,
+        decodedBytes: r.decodedBytes,
+      })),
     prepareSession: () => {
       const nav = navigator as unknown as { audioSession?: { type: string } };
       try {

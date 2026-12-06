@@ -51,6 +51,21 @@ export interface EngineEnv {
   readBlob(mediaId: string): Promise<Blob | undefined>;
   /** iOS: declare the page a "playback" one so the silent switch does not mute Web Audio (iOS 16.4+). */
   prepareSession(): void;
+  /**
+   * Other ways to get decodable sound out of a file the browser's own decoder refused (or that is too big to read
+   * whole), best first: e.g. an MP4 / MOV's AAC frames re-wrapped as ADTS or M4A (L-064). Empty or absent = none.
+   */
+  rescue?(blob: Blob): Promise<RescueOption[]>;
+}
+
+export interface RescueOption {
+  data: ArrayBuffer;
+  /** Seconds of decoder delay at the start of the decoded sound that must be skipped to stay in step with the picture. */
+  leadSec: number;
+  /** What it is, for diagnosis ("adts", "m4a"). */
+  how: string;
+  /** Rough size of the decoded sound in memory, so one that could never be kept is not even tried. */
+  decodedBytes: number;
 }
 
 export interface EngineLimits {
@@ -79,6 +94,14 @@ export interface SilentReason {
   detail?: string;
 }
 
+/** "EncodingError: Decoding failed" — what the browser said, for a person to screenshot. */
+const describe = (e: unknown): string => {
+  if (e === null || e === undefined) return "";
+  const name = typeof e === "object" ? (e as { name?: string }).name : undefined;
+  const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+  return [name, msg].filter(Boolean).join(": ");
+};
+
 export class AudioEngine implements AudioOut {
   /** Files whose sound was left out on purpose because they are too big to decode. */
   readonly skipped = new Set<string>();
@@ -86,6 +109,10 @@ export class AudioEngine implements AudioOut {
   readonly silent = new Map<string, SilentReason>();
   /** Called once per file the first time it turns out to have no usable sound. */
   onSilent: ((id: string, reason: SilentReason) => void) | null = null;
+  /** Files whose sound was only obtained by the rescue path, and how (diagnosis). */
+  readonly rescued = new Map<string, string>();
+  /** Seconds to skip at the start of a rescued file's decoded sound (decoder delay). */
+  private readonly lead = new Map<string, number>();
   private readonly env: EngineEnv;
   private readonly limits: EngineLimits;
   private ctx: ContextLike | null = null;
@@ -134,8 +161,9 @@ export class AudioEngine implements AudioOut {
       const buffer = this.ready.get(item.mediaId);
       if (!buffer) continue;
       const slice = catchUp(item, at + item.whenSec, now);
-      if (!slice || slice.offsetSec >= buffer.duration) continue;
-      const length = Math.min(slice.lengthSec, buffer.duration - slice.offsetSec);
+      const lead = this.lead.get(item.mediaId) ?? 0;
+      if (!slice || slice.offsetSec + lead >= buffer.duration) continue;
+      const length = Math.min(slice.lengthSec, buffer.duration - slice.offsetSec - lead);
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.playbackRate.value = item.rate;
@@ -145,7 +173,7 @@ export class AudioEngine implements AudioOut {
         this.sources = this.sources.filter((s) => s !== source);
       };
       try {
-        source.start(slice.at, slice.offsetSec, length);
+        source.start(slice.at, slice.offsetSec + lead, length);
         this.sources.push(source);
       } catch {
         source.disconnect();
@@ -224,21 +252,57 @@ export class AudioEngine implements AudioOut {
   private async decode(id: string): Promise<BufferLike | null> {
     const ctx = this.ctx;
     if (!ctx) return null;
+    let blob: Blob | undefined;
     try {
-      const blob = await this.env.readBlob(id);
-      if (!blob) return null;
-      if (blob.size > this.limits.decodeBytes) {
-        this.skipped.add(id);
-        this.markSilent(id, { why: "too-big" });
-        return null;
-      }
-      return await ctx.decodeAudioData(await blob.arrayBuffer());
-    } catch (e) {
-      const name = typeof e === "object" && e !== null ? (e as { name?: string }).name : undefined;
-      const msg = e instanceof Error ? e.message : "";
-      this.markSilent(id, { why: "undecodable", detail: [name, msg].filter(Boolean).join(": ") });
+      blob = await this.env.readBlob(id);
+    } catch {
       return null;
     }
+    if (!blob) return null;
+
+    // 1. The browser's own decoder, on the whole file — unless it is too big to read whole.
+    const tooBig = blob.size > this.limits.decodeBytes;
+    let direct: unknown = null;
+    if (!tooBig) {
+      try {
+        return await ctx.decodeAudioData(await blob.arrayBuffer());
+      } catch (e) {
+        direct = e;
+      }
+    }
+
+    // 2. Rescue: the file's own sound re-wrapped (MP4 / MOV → ADTS or M4A). Reads only the sound, never the video.
+    let last: unknown = null;
+    let triedAny = false;
+    try {
+      const options = (await this.env.rescue?.(blob)) ?? [];
+      for (const option of options) {
+        if (option.decodedBytes > this.limits.cacheBytes) continue; // could never be kept in memory
+        triedAny = true;
+        try {
+          const buffer = await ctx.decodeAudioData(option.data.slice(0));
+          if (option.leadSec > 0) this.lead.set(id, option.leadSec);
+          this.rescued.set(id, option.how);
+          return buffer;
+        } catch (e) {
+          last = e;
+        }
+      }
+    } catch (e) {
+      last = e;
+    }
+
+    // 3. Nothing worked: remember why, so the person is told.
+    if (!triedAny && tooBig) {
+      this.skipped.add(id);
+      this.markSilent(id, { why: "too-big" });
+      return null;
+    }
+    const first = describe(direct);
+    const second = describe(last);
+    const detail = first && second ? `${first}; rescue: ${second}` : first || second;
+    this.markSilent(id, { why: "undecodable", detail });
+    return null;
   }
 
   private markSilent(id: string, reason: SilentReason): void {
