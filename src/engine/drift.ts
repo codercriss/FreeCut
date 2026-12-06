@@ -5,20 +5,34 @@
  * Why it is shaped like this (Handover L-054): the first version nudged `playbackRate` on every frame and, in a real
  * browser, changed it 177 times in 5 seconds, hunting between 1.00× and 1.09×. Each change can make a phone's video
  * pipeline stutter. So now:
- *  - a DEAD ZONE: within ±80 ms (under three frames at 30 fps) nothing is touched — a steady small offset is invisible;
- *  - beyond it, ONE correction (speed ±6 %) that is held until the video is within 20 ms (hysteresis), not re-decided
- *    every frame, and not started more often than every 400 ms;
+ *  - a DEAD ZONE inside which nothing is touched — a steady small offset is invisible. It is ASYMMETRIC (L-062):
+ *    when the picture is BEHIND the clock the sound is ahead of the lips, which people notice from about 45 ms, so the
+ *    zone is ±45 ms on that side; when the picture is AHEAD it is much less visible (about 125 ms before it bothers
+ *    anyone), so it stays ±80 ms;
+ *  - beyond it, ONE correction held until the video is within 15 ms (hysteresis), not re-decided every frame, and not
+ *    started more often than every 400 ms. Speeding a late picture up gets more authority (+10 %) than slowing an
+ *    early one down (−6 %): a phone whose decoder runs a few percent slow needs a bigger push than 6 % to catch up
+ *    (0.94× × 1.06 is still below real time; 0.94× × 1.10 is not);
  *  - beyond ±450 ms the video is jumped (a seek), at most once per 800 ms.
+ *
+ * Measured (L-062, headless Chromium, same loop as Stage.tsx, decoder emulated at 0.97× / 0.94× of the requested
+ * speed): the picture was more than 45 ms behind the sound for 53–100 % of frames with the old numbers and 1–4 % with
+ * these, at 30 AND at 60 fps; on a healthy decoder there are still 0 rate changes. Limit: a decoder slower than about
+ * 0.91× cannot be caught up by any speed nudge — that is a job for preview proxies (Roadmap 1b.2 item 2).
  */
 export const DRIFT = {
-  /** Leave the video alone while it is this close (seconds). */
-  dead: 0.08,
+  /** Leave the video alone while it is behind the clock by less than this (seconds). Sound ahead of picture. */
+  deadBehind: 0.045,
+  /** Leave the video alone while it is ahead of the clock by less than this (seconds). */
+  deadAhead: 0.08,
   /** Once correcting, stop when this close (seconds). */
-  back: 0.02,
+  back: 0.015,
   /** Beyond this, jump with a seek (seconds). */
   hard: 0.45,
-  /** How much to speed up or slow down while correcting (a fraction of the normal speed). */
-  trim: 0.06,
+  /** How much to speed up a video that is BEHIND while correcting (a fraction of the normal speed). */
+  trimBehind: 0.1,
+  /** How much to slow down a video that is AHEAD while correcting (a fraction of the normal speed). */
+  trimAhead: 0.06,
   /** The shortest gap between starting two corrections (milliseconds). */
   minGapMs: 400,
   /** The shortest gap between two jumps (milliseconds). */
@@ -60,14 +74,16 @@ export function decideDrift(
     state.correcting = false;
     return { kind: "seek" };
   }
-  const correction = base * (drift > 0 ? 1 - DRIFT.trim : 1 + DRIFT.trim);
+  const behind = drift < 0; // the picture is behind the clock, i.e. the sound is ahead of it
+  const correction = base * (behind ? 1 + DRIFT.trimBehind : 1 - DRIFT.trimAhead);
   if (state.correcting) {
     if (abs >= DRIFT.back) return { kind: "rate", rate: correction };
     state.correcting = false;
     state.lastChangeAt = now;
     return { kind: "rate", rate: base };
   }
-  if (abs > DRIFT.dead && now - state.lastChangeAt >= DRIFT.minGapMs) {
+  const dead = behind ? DRIFT.deadBehind : DRIFT.deadAhead;
+  if (abs > dead && now - state.lastChangeAt >= DRIFT.minGapMs) {
     state.correcting = true;
     state.lastChangeAt = now;
     return { kind: "rate", rate: correction };
