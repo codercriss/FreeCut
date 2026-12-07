@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRIFT, decideDrift, newDriftState } from "./drift";
+import { DRIFT, SeekLead, decideDrift, newDriftState } from "./drift";
 
 describe("decideDrift", () => {
   it("leaves a video alone inside the dead zone, ahead or behind", () => {
@@ -153,5 +153,136 @@ describe("decideDrift against a decoder that runs slow (L-062)", () => {
   it("cannot rescue a decoder slower than about 0.91× by speed alone — that needs a proxy (the stated limit)", () => {
     const r = simulate(30, 0.88, 12);
     expect(r.behindShare).toBeGreaterThan(0.5);
+  });
+});
+
+describe("jump backoff (L-065)", () => {
+  it("doubles the wait for every jump that follows soon after the last, up to a limit", () => {
+    const s = newDriftState();
+    expect(decideDrift(s, 0.6, 1, 10_000)).toEqual({ kind: "seek" });
+    expect(decideDrift(s, 0.6, 1, 10_700)).toEqual({ kind: "none" }); // < 800 ms
+    expect(decideDrift(s, 0.6, 1, 10_800)).toEqual({ kind: "seek" }); // 800 ms: allowed (streak now 1)
+    expect(decideDrift(s, 0.6, 1, 12_300)).toEqual({ kind: "none" }); // < 1600 ms
+    expect(decideDrift(s, 0.6, 1, 12_400)).toEqual({ kind: "seek" }); // 1600 ms: allowed (streak 2)
+    expect(decideDrift(s, 0.6, 1, 15_500)).toEqual({ kind: "none" }); // < 3200 ms
+    expect(decideDrift(s, 0.6, 1, 15_600)).toEqual({ kind: "seek" }); // 3200 ms (streak 3 → limit 4000 ms)
+    expect(decideDrift(s, 0.6, 1, 19_500)).toEqual({ kind: "none" }); // < 4000 ms, not 6400
+    expect(decideDrift(s, 0.6, 1, 19_600)).toEqual({ kind: "seek" });
+  });
+
+  it("forgets the streak after a calm stretch", () => {
+    const s = newDriftState();
+    decideDrift(s, 0.6, 1, 1000);
+    decideDrift(s, 0.6, 1, 1800); // streak 1
+    decideDrift(s, 0.6, 1, 3400); // streak 2
+    expect(s.seekStreak).toBe(2);
+    expect(decideDrift(s, 0.6, 1, 20_000)).toEqual({ kind: "seek" }); // long after: a fresh start
+    expect(s.seekStreak).toBe(0);
+    expect(decideDrift(s, 0.6, 1, 20_800)).toEqual({ kind: "seek" }); // back to the short gap
+  });
+});
+
+describe("SeekLead", () => {
+  it("starts from a guess, then follows how long jumps really take", () => {
+    const l = new SeekLead();
+    expect(l.sec()).toBe(DRIFT.leadDefaultSec);
+    l.issue(1000);
+    l.presented(1600); // took 0.6 s
+    expect(l.sec()).toBeCloseTo(0.3 * DRIFT.leadDefaultSec + 0.7 * 0.6, 6);
+  });
+
+  it("only times a jump that was asked for, once", () => {
+    const l = new SeekLead();
+    l.presented(5000); // no jump pending: ignored
+    expect(l.sec()).toBe(DRIFT.leadDefaultSec);
+    l.issue(1000);
+    l.presented(1400);
+    const after = l.sec();
+    l.presented(9000); // the same jump is not timed again
+    expect(l.sec()).toBe(after);
+  });
+
+  it("never aims further ahead than the limit", () => {
+    const l = new SeekLead();
+    for (let i = 0; i < 6; i += 1) {
+      l.issue(0);
+      l.presented(60_000);
+    }
+    expect(l.sec()).toBeLessThanOrEqual(DRIFT.leadMaxSec);
+    expect(l.sec()).toBeGreaterThan(DRIFT.leadMaxSec - 0.05); // and it does get there, never beyond
+  });
+});
+
+/**
+ * A heavy clip: a jump takes `landS` to land, then the picture needs `warmS` more before it presents a frame. The
+ * clock keeps running meanwhile. Frame-driven like Stage.tsx: the controller decides only when a frame is presented.
+ * `aimAhead` = jumps are aimed where the clock will be on landing (the lead) instead of where it is now.
+ */
+function heavyStart(landS: number, warmS: number, aimAhead: boolean, seconds = 20) {
+  const s = newDriftState();
+  const lead = new SeekLead();
+  const dt = 1 / 30;
+  let clock = 0;
+  let pos = -1; // the picture starts a second late
+  let asked = 1;
+  let mode: "play" | "seeking" | "warm" = "play";
+  let landAt = 0;
+  let playAt = 0;
+  let seeks = 0;
+  let late = 0;
+  let frames = 0;
+  for (let i = 0; i < seconds * 30; i += 1) {
+    clock += dt;
+    const ms = clock * 1000;
+    if (mode === "seeking" && clock >= landAt) {
+      mode = "warm";
+      playAt = clock + warmS;
+    }
+    if (mode === "warm" && clock >= playAt) mode = "play";
+    if (mode === "play") {
+      pos += dt * asked;
+      lead.presented(ms);
+      const a = decideDrift(s, pos - clock, 1, ms);
+      if (a.kind === "seek") {
+        seeks += 1;
+        mode = "seeking";
+        landAt = clock + landS;
+        lead.issue(ms);
+        pos = clock + (aimAhead ? lead.sec() : 0);
+      } else if (a.kind === "rate") asked = a.rate;
+      else if (!s.correcting) asked = 1;
+    }
+    if (clock > 3) {
+      frames += 1;
+      if (mode !== "play" || pos - clock < -0.45) late += 1;
+    }
+  }
+  return { seeks, lateShare: late / frames };
+}
+
+describe("a heavy clip that is slow to show a picture after a jump (L-065)", () => {
+  it("jumping at where the clock is NOW never settles: it lands late, jumps again, forever", () => {
+    // 0.5 s to land + 0.3 s to start = 0.8 s late on landing, beyond the 0.45 s jump threshold
+    const r = heavyStart(0.5, 0.3, false);
+    expect(r.lateShare).toBeGreaterThan(0.9);
+    expect(r.seeks).toBeGreaterThan(5);
+  });
+
+  for (const [land, warm] of [
+    [0.3, 0.2],
+    [0.5, 0.3],
+    [0.8, 0.5],
+  ]) {
+    it(`settles after a jump or two when aimed ahead by the measured delay (lands in ${land} s, starts ${warm} s later)`, () => {
+      const r = heavyStart(land, warm, true);
+      expect(r.seeks).toBeLessThanOrEqual(3);
+      expect(r.lateShare).toBeLessThan(0.1);
+    });
+  }
+
+  it("still gets there on a very slow one, with only a few jumps", () => {
+    const r = heavyStart(1.2, 1.0, true);
+    expect(r.seeks).toBeLessThanOrEqual(4);
+    expect(r.lateShare).toBeLessThan(0.35);
   });
 });

@@ -100,7 +100,7 @@ describe("records with metadata (filmstrip layout)", () => {
     await putMedia("m1:poster", blob("poster", "image/jpeg"));
     const strip = await getMediaRecord("m1:strip");
     expect(strip!.meta).toEqual(meta);
-    expect(await strip!.blob.text()).toBe("sprite");
+    expect(await strip!.blob!.text()).toBe("sprite");
     expect((await getMediaRecord("m1:poster"))!.meta).toBeUndefined();
     expect(await getMediaRecord("nope")).toBeUndefined();
   });
@@ -191,7 +191,7 @@ describe("sweepOrphanMedia — must never delete anything still needed", () => {
   });
 });
 
-describe("putMedia on a picker file iOS cannot prepare for IndexedDB (L-063)", () => {
+describe("putMedia on a file the browser will not store as given (L-063, L-066)", () => {
   const unknown = () =>
     Object.assign(new Error("Error preparing Blob/File data"), { name: "UnknownError" });
 
@@ -222,7 +222,56 @@ describe("putMedia on a picker file iOS cannot prepare for IndexedDB (L-063)", (
     expect(calls).toBe(1);
   });
 
-  it("when the retry fails too, the error carries BOTH causes", async () => {
+  it("when an engine refuses Blobs of any kind, stores the raw bytes instead (private / ephemeral sessions)", async () => {
+    const records: Array<Record<string, unknown>> = [];
+    const write = async (_s: "media", v: unknown) => {
+      const rec = v as Record<string, unknown>;
+      records.push(rec);
+      if (rec.blob) throw unknown(); // refuses every Blob, however it was made
+    };
+    const original = blob("video-bytes");
+    await putMedia("m5", original, 7, { cols: 3 }, write);
+    expect(records).toHaveLength(3); // as given, memory copy, raw bytes
+    const raw = records[2] as {
+      buffer: ArrayBuffer;
+      mime: string;
+      bytes: number;
+      at: number;
+      meta: unknown;
+    };
+    expect(new TextDecoder().decode(raw.buffer)).toBe("video-bytes");
+    expect(raw.mime).toBe("video/mp4");
+    expect(raw.bytes).toBe(original.size);
+    expect(raw.at).toBe(7);
+    expect(raw.meta).toEqual({ cols: 3 });
+    expect(records[2].blob).toBeUndefined();
+  });
+
+  it("hands back a Blob for a raw-bytes record, with the same bytes and type", async () => {
+    await idbPut("media", {
+      id: "m6",
+      buffer: new TextEncoder().encode("hello raw").buffer,
+      mime: "image/png",
+      bytes: 9,
+      at: 1,
+    });
+    const b = await getMedia("m6");
+    expect(b).toBeInstanceOf(Blob);
+    expect(b!.type).toBe("image/png");
+    expect(await b!.text()).toBe("hello raw");
+    expect(await getMediaRecord("m6")).toBeDefined(); // still counts as stored (poster / filmstrip checks)
+  });
+
+  it("does not store raw bytes when the disk is full at that last step either", async () => {
+    const quota = Object.assign(new Error("full"), { name: "QuotaExceededError" });
+    const write = async (_s: "media", v: unknown) => {
+      if ((v as { blob?: Blob }).blob) throw unknown();
+      throw quota;
+    };
+    await expect(putMedia("m7", blob("x"), 1, undefined, write)).rejects.toBe(quota);
+  });
+
+  it("when all three ways fail, the error carries every cause", async () => {
     const write = async () => {
       throw unknown();
     };
@@ -230,6 +279,7 @@ describe("putMedia on a picker file iOS cannot prepare for IndexedDB (L-063)", (
     expect(e).toBeInstanceOf(MediaWriteError);
     expect(e.message).toContain("UnknownError: Error preparing Blob/File data");
     expect(e.message).toContain("retry from memory");
+    expect(e.message).toContain("retry as raw bytes");
   });
 
   it("still stores normally in IndexedDB (no retry needed)", async () => {

@@ -35,14 +35,24 @@ export const DRIFT = {
   trimAhead: 0.06,
   /** The shortest gap between starting two corrections (milliseconds). */
   minGapMs: 400,
-  /** The shortest gap between two jumps (milliseconds). */
+  /** The shortest gap between two jumps (milliseconds). Doubles for every jump made soon after the last (backoff). */
   seekGapMs: 800,
+  /** The longest the gap between jumps may grow to (milliseconds). */
+  seekGapMaxMs: 4000,
+  /** A jump within this long of the previous one counts as "still struggling": the next gap doubles (milliseconds). */
+  seekStreakWindowMs: 6000,
+  /** Until a jump has been timed, assume it lands this late (seconds). */
+  leadDefaultSec: 0.25,
+  /** Never aim a jump further ahead than this (seconds). */
+  leadMaxSec: 2,
 } as const;
 
 export interface DriftState {
   correcting: boolean;
   lastChangeAt: number;
   lastSeekAt: number;
+  /** How many jumps in a row came soon after the one before (0 = the last one was a fresh start). */
+  seekStreak: number;
 }
 
 export type DriftAction = { kind: "none" } | { kind: "rate"; rate: number } | { kind: "seek" };
@@ -51,6 +61,7 @@ export const newDriftState = (): DriftState => ({
   correcting: false,
   lastChangeAt: -Infinity,
   lastSeekAt: -Infinity,
+  seekStreak: 0,
 });
 
 const NONE: DriftAction = { kind: "none" };
@@ -68,7 +79,11 @@ export function decideDrift(
 ): DriftAction {
   const abs = Math.abs(drift);
   if (abs > DRIFT.hard) {
-    if (now - state.lastSeekAt < DRIFT.seekGapMs) return NONE;
+    // Each jump in a row doubles the wait before the next: on a heavy clip a jump costs a few hundred milliseconds
+    // to land, so jumping again and again only keeps the picture stuck (L-065).
+    const gap = Math.min(DRIFT.seekGapMaxMs, DRIFT.seekGapMs * 2 ** state.seekStreak);
+    if (now - state.lastSeekAt < gap) return NONE;
+    state.seekStreak = now - state.lastSeekAt < DRIFT.seekStreakWindowMs ? state.seekStreak + 1 : 0;
     state.lastSeekAt = now;
     state.lastChangeAt = now;
     state.correcting = false;
@@ -89,4 +104,32 @@ export function decideDrift(
     return { kind: "rate", rate: correction };
   }
   return NONE;
+}
+
+/**
+ * How long a jump really takes to show a picture: from asking for it to the first frame presented after it lands.
+ * A jump aimed at where the clock IS arrives that much late, so it is aimed that far AHEAD instead (L-065).
+ * One per playing video. Smooths over the last few jumps; starts from a guess.
+ */
+export class SeekLead {
+  private ema: number = DRIFT.leadDefaultSec;
+  private issuedAt: number | null = null;
+
+  /** A jump was just asked for (`now` in milliseconds). */
+  issue(now: number): void {
+    this.issuedAt = now;
+  }
+
+  /** A frame was just presented. Times the pending jump, if there is one. */
+  presented(now: number): void {
+    if (this.issuedAt === null) return;
+    const seconds = Math.min(DRIFT.leadMaxSec, Math.max(0, (now - this.issuedAt) / 1000));
+    this.issuedAt = null;
+    this.ema = 0.3 * this.ema + 0.7 * seconds; // trust the latest jump most: a slow phone is slow every time
+  }
+
+  /** How far ahead of the clock to aim the next jump, in seconds of wall time. */
+  sec(): number {
+    return Math.min(DRIFT.leadMaxSec, this.ema);
+  }
 }

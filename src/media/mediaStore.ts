@@ -8,7 +8,10 @@ import { idbDelete, idbGet, idbGetAll, idbGetAllKeys, idbPut } from "../storage/
  */
 export interface MediaRecord {
   id: string;
-  blob: Blob;
+  /** The file. Absent only when the browser would not store a Blob and `buffer` holds the raw bytes instead (L-066). */
+  blob?: Blob;
+  /** The same bytes, stored raw, for engines that refuse Blobs in IndexedDB (private / ephemeral sessions). */
+  buffer?: ArrayBuffer;
   mime: string;
   bytes: number;
   /** Epoch ms when stored — the orphan sweep never touches fresh records. */
@@ -35,10 +38,14 @@ const describeError = (e: unknown): string =>
     : String(e);
 
 /**
- * Store a blob. On iPhone a big `File` handed straight over by the file / photo picker can fail to be "prepared" for
- * IndexedDB (WebKit's `UnknownError` / `NotReadableError`: it still points at the picker's temporary copy). So if the
- * first write fails for any reason except being out of space, read the bytes once into memory and write that copy.
- * (Out of space is reported as such, untouched: retrying cannot help.)
+ * Store a blob, trying three ways in turn (each only after the one before failed, never when the disk is full — that
+ * is reported as such, untouched, since retrying cannot help):
+ *  1. the blob as handed over;
+ *  2. a memory-backed copy — on iPhone a big `File` from the file / photo picker can fail to be "prepared" for
+ *     IndexedDB (WebKit `UnknownError` / `NotReadableError`: it still points at the picker's temporary copy);
+ *  3. the RAW BYTES as an ArrayBuffer — some engines (WebKit's private / ephemeral sessions, which is also what
+ *     Playwright's WebKit is) cannot store a Blob of any kind, but store plain bytes fine (L-066).
+ * `getMedia` turns a raw-bytes record back into a Blob, so nothing else needs to know.
  */
 export async function putMedia(
   id: string,
@@ -47,32 +54,59 @@ export async function putMedia(
   meta?: unknown,
   write: (store: "media", value: unknown) => Promise<unknown> = idbPut,
 ): Promise<void> {
-  const record = (b: Blob): MediaRecord => ({
+  const extra = meta === undefined ? {} : { meta };
+  const asBlob = (b: Blob): MediaRecord => ({
     id,
     blob: b,
     mime: b.type,
     bytes: b.size,
     at: now,
-    ...(meta === undefined ? {} : { meta }),
+    ...extra,
   });
   try {
-    await write("media", record(blob));
+    await write("media", asBlob(blob));
+    return;
   } catch (first) {
     if (isQuotaError(first)) throw first;
+    let bytes: ArrayBuffer;
     try {
-      const copy = new Blob([await blob.arrayBuffer()], { type: blob.type });
-      await write("media", record(copy));
-    } catch (second) {
-      if (isQuotaError(second)) throw second;
+      bytes = await blob.arrayBuffer();
+    } catch (readFailed) {
       throw new MediaWriteError(
-        `${describeError(first)} — retry from memory: ${describeError(second)}`,
+        `${describeError(first)} — retry from memory: ${describeError(readFailed)}`,
+      );
+    }
+    let second: unknown;
+    try {
+      await write("media", asBlob(new Blob([bytes], { type: blob.type })));
+      return;
+    } catch (e) {
+      if (isQuotaError(e)) throw e;
+      second = e;
+    }
+    try {
+      const raw: MediaRecord = {
+        id,
+        buffer: bytes,
+        mime: blob.type,
+        bytes: blob.size,
+        at: now,
+        ...extra,
+      };
+      await write("media", raw);
+    } catch (third) {
+      if (isQuotaError(third)) throw third;
+      throw new MediaWriteError(
+        `${describeError(first)} — retry from memory: ${describeError(second)} — retry as raw bytes: ${describeError(third)}`,
       );
     }
   }
 }
 
 export async function getMedia(id: string): Promise<Blob | undefined> {
-  return (await idbGet<MediaRecord>("media", id))?.blob;
+  const rec = await idbGet<MediaRecord>("media", id);
+  if (!rec) return undefined;
+  return rec.blob ?? (rec.buffer ? new Blob([rec.buffer], { type: rec.mime }) : undefined);
 }
 
 export const getMediaRecord = (id: string) => idbGet<MediaRecord>("media", id);

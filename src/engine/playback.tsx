@@ -13,6 +13,7 @@ import { useProjectStore } from "../store/ProjectContext";
 import { planAudio } from "./audioPlan";
 import { holdBusy } from "./busy";
 import { createAudioEngine } from "./audioEngineEnv";
+import { diagBegin, diagEvent, setDiagProbe } from "./diag";
 import { noteSilent } from "./soundNotice";
 import type { AudioEngine } from "./audioEngine";
 import { Transport } from "./transport";
@@ -128,10 +129,17 @@ export function PlaybackProvider({
     let lastCommit = -Infinity;
     // While playing, heavy background work (building filmstrips) waits, so it cannot fight the picture for the phone.
     const release = holdBusy();
+    diagBegin(performance.now());
     transport.begin(frameRef.current, performance.now(), true);
+    let lastPhase = transport.phase;
+    diagEvent(`clock: ${lastPhase}`);
     const tick = () => {
       const now = performance.now();
       const next = transport.tick(now);
+      if (transport.phase !== lastPhase) {
+        lastPhase = transport.phase;
+        diagEvent(`clock: ${lastPhase}`);
+      }
       // The picture and sound follow the clock directly; the screen's frame number is refreshed ~30×/s, which halves
       // the re-rendering and the timeline scrolling the phone has to do. The end is always shown at once.
       if (next >= timing.current.totalFrames || now - lastCommit >= COMMIT_MS) {
@@ -145,8 +153,23 @@ export function PlaybackProvider({
       cancelAnimationFrame(raf);
       transport.stop();
       release();
+      diagEvent("stopped");
     };
   }, [playing, transport]);
+
+  // What the diagnostics panel shows about the transport and the sound (only read while the panel is on).
+  useEffect(() => {
+    setDiagProbe(
+      "play",
+      () =>
+        `${playingRef.current ? "PLAYING" : "paused"} · clock ${transport.phase} · frame ${frameRef.current}/${timing.current.totalFrames} @ ${timing.current.fps} fps`,
+    );
+    setDiagProbe("audio", () => engine?.debug() ?? "sound: no audio engine");
+    return () => {
+      setDiagProbe("play", null);
+      setDiagProbe("audio", null);
+    };
+  }, [engine, transport]);
 
   // Stop at the end; and if the project got shorter (undo, delete…) keep the playhead inside it.
   useEffect(() => {

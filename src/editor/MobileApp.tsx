@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useContext, useState } from "react";
 import { NavContext } from "../app/NavContext";
+import { toggleDiag } from "../engine/diag";
 import { usePlayback } from "../engine/playback";
 import { timecode } from "../model/time";
 import { saveStatusStore } from "../storage/autosave";
@@ -43,7 +44,7 @@ function MobileTopBar() {
           {saveLabel(status, "Auto save local")}
         </span>
       </div>
-      <button className="ve-mob-icon" aria-label="Menu">
+      <button className="ve-mob-icon" aria-label="Menu" onClick={toggleDiag}>
         <Menu size={20} strokeWidth={1.9} />
       </button>
       <button className="ve-mob-export">

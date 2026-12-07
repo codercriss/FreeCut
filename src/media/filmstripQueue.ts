@@ -1,4 +1,5 @@
 import { whenQuiet } from "../engine/busy";
+import { diagEvent, setDiagProbe } from "../engine/diag";
 import type { Asset } from "../model/types";
 import { makeFilmstrip, type StripMeta, type StripResult } from "./filmstrip";
 import { getMedia, getMediaRecord, putMedia, stripIdOf } from "./mediaStore";
@@ -26,12 +27,17 @@ const realDeps: QueueDeps = {
 };
 
 const jobs = new Map<string, Promise<void>>(); // one job per video per page load (also remembers failures)
+let making = 0; // filmstrips being made right now (a hidden second video decoding: it competes with playback)
+let waiting = 0; // jobs started but still waiting for a quiet moment or their turn
+setDiagProbe("film", () => `filmstrips making ${making} · waiting ${waiting}`);
 let chain: Promise<unknown> = Promise.resolve();
 
 /** Forget everything (tests; also lets a retry happen after fixing the cause). */
 export function resetFilmstripQueue(): void {
   jobs.clear();
   chain = Promise.resolve();
+  making = 0;
+  waiting = 0;
 }
 
 /**
@@ -50,13 +56,22 @@ export function requestFilmstrip(
   const existing = jobs.get(mediaId);
   if (existing) return existing;
   const stripId = stripIdOf(mediaId);
+  waiting += 1;
   const run = async () => {
     try {
       if (await deps.hasStrip(stripId)) return;
       await deps.pause?.(); // never start while the person is playing, scrubbing or zooming
       const file = await deps.getFile(mediaId);
       if (!file) return deps.warn(`[FreeCut] filmstrip: stored file for "${asset.name}" not found`);
-      const r = await deps.make(file, durationSec);
+      making += 1;
+      diagEvent(`filmstrip start: ${asset.name}`);
+      let r: StripResult;
+      try {
+        r = await deps.make(file, durationSec);
+      } finally {
+        making -= 1;
+        diagEvent(`filmstrip end: ${asset.name}`);
+      }
       if (r.blob && r.meta) {
         await deps.save(stripId, r.blob, r.meta);
         deps.refresh(stripId);
@@ -67,6 +82,8 @@ export function requestFilmstrip(
       deps.warn(
         `[FreeCut] filmstrip for "${asset.name}" failed: ${e instanceof Error ? e.message : String(e)}`,
       );
+    } finally {
+      waiting -= 1;
     }
   };
   const job = chain.then(run, run);

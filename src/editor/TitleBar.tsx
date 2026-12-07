@@ -2,6 +2,7 @@ import { ChevronDown, Keyboard, Upload } from "lucide-react";
 import { useContext } from "react";
 import { BRAND_NAME } from "../app/brand";
 import { NavContext } from "../app/NavContext";
+import { toggleDiag } from "../engine/diag";
 import { saveStatusStore } from "../storage/autosave";
 import { useStore } from "../store/createStore";
 import { useProject } from "../store/ProjectContext";
@@ -34,7 +35,7 @@ export function TitleBar() {
         {saveLabel(status, "Saved locally")}
       </span>
       <div className="ve-title-right" style={{ paddingRight: WINDOW_CONTROLS_SPACE }}>
-        <button className="ve-menu">
+        <button className="ve-menu" onClick={toggleDiag}>
           <span>Menu</span>
           <ChevronDown size={9} strokeWidth={2.4} />
         </button>

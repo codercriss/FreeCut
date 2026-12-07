@@ -305,6 +305,15 @@ export class AudioEngine implements AudioOut {
     return null;
   }
 
+  /** One line for the diagnostics panel: is the sound side alive, and which clips have no sound (and why). */
+  debug(): string {
+    const silent = [...this.silent.entries()].map(([id, r]) => `${id.slice(0, 6)}:${r.why}`);
+    const rescued = [...this.rescued.entries()].map(([id, how]) => `${id.slice(0, 6)}:${how}`);
+    return `sound: context ${this.ctx?.state ?? "not started"} · ready ${[...this.ready.values()].filter(Boolean).length} · decoding ${Math.max(0, this.pending.size - this.ready.size)} · rescued ${
+      rescued.join(",") || "none"
+    } · silent ${silent.join(",") || "none"}`;
+  }
+
   private markSilent(id: string, reason: SilentReason): void {
     if (this.silent.has(id)) return;
     this.silent.set(id, reason);

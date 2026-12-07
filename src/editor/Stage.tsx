@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { decideDrift, newDriftState, type DriftState } from "../engine/drift";
+import { SeekLead, decideDrift, newDriftState, type DriftState } from "../engine/drift";
+import { diagCount, diagDrift, diagEvent, diagFirstPicture, setDiagProbe } from "../engine/diag";
 import { useLiveFrame, usePlaying } from "../engine/playback";
 import { videoSync } from "../engine/videoSync";
 import { isBlankPixels } from "../media/poster";
@@ -146,14 +147,26 @@ export function StageVideo({
   };
 
   /** Playing: keep the picture in step with the live clock. */
-  const follow = (v: HTMLVideoElement, state: DriftState) => {
+  const follow = (v: HTMLVideoElement, state: DriftState, lead: SeekLead) => {
     const want = liveRef.current ? liveRef.current() : target.current;
+    diagDrift(v.currentTime - want);
     const action = decideDrift(state, v.currentTime - want, speedRef.current, performance.now());
     if (action.kind === "seek") {
+      diagCount("seeks");
+      diagEvent(
+        `jump: picture ${Math.round((v.currentTime - want) * 1000)} ms off, aiming ${Math.round(lead.sec() * 1000)} ms ahead`,
+      );
+      // A jump takes a while to show a picture and the clock keeps running meanwhile, so aim where the clock WILL be
+      // when it lands (timed from the previous jumps). Aiming at "now" lands late, jumps again, and never settles (L-065).
+      lead.issue(performance.now());
       seeking.current = true;
-      v.currentTime = want;
+      v.currentTime = want + lead.sec() * speedRef.current;
     } else if (action.kind === "rate") {
-      if (Math.abs(v.playbackRate - action.rate) > 0.001) v.playbackRate = action.rate;
+      if (Math.abs(v.playbackRate - action.rate) > 0.001) {
+        v.playbackRate = action.rate;
+        diagCount("rateChanges");
+        diagEvent(`speed ${action.rate.toFixed(2)}×`);
+      }
     } else if (!state.correcting && Math.abs(v.playbackRate - speedRef.current) > 0.001) {
       v.playbackRate = speedRef.current; // e.g. the clip's speed changed at a cut
     }
@@ -183,6 +196,7 @@ export function StageVideo({
       return undefined;
     }
     const drift = newDriftState();
+    const seekLead = new SeekLead();
     v.playbackRate = speedRef.current;
     // Where the video really starts playing from — NOT simply `currentTime` at Play time (see the class comment).
     // Re-anchored whenever a seek lands while the picture is not moving yet, and by every (re)start below.
@@ -203,11 +217,13 @@ export function StageVideo({
         // Not while a seek is landing: its jump would look like movement and show a wrong frame.
         if (!v.seeking && t - from >= 0.04) {
           reported = true;
+          diagFirstPicture(performance.now());
           setShown(true); // it is really moving: show it
           movingRef.current?.(t);
         }
       } else if (!seeking.current && !v.seeking) {
-        follow(v, drift); // only once the clock has started from this picture
+        seekLead.presented(performance.now()); // the first picture after a jump: how long that jump really took
+        follow(v, drift, seekLead); // only once the clock has started from this picture
       }
       handle = schedule();
     };
@@ -275,6 +291,8 @@ export function StageVideo({
       }
       if (recoveries >= 2) return; // gave up: the poster stays, the sound carries playback
       recoveries += 1;
+      diagCount("restarts");
+      diagEvent(`picture restart ${recoveries}`);
       v.pause();
       const want = liveRef.current ? liveRef.current() : target.current;
       if (Math.abs(v.currentTime - want) >= 0.05) {
@@ -294,6 +312,30 @@ export function StageVideo({
       v.pause();
     };
   }, [playing]);
+
+  // A live line for the diagnostics panel about this video element (read only while the panel is on).
+  useEffect(() => {
+    setDiagProbe("video", () => {
+      const v = ref.current;
+      if (!v) return "picture: no video element";
+      const q =
+        typeof v.getVideoPlaybackQuality === "function" ? v.getVideoPlaybackQuality() : null;
+      return [
+        `picture: ready ${v.readyState}`,
+        `net ${v.networkState}`,
+        v.paused ? "paused" : "playing",
+        v.seeking ? "SEEKING" : "",
+        `t ${v.currentTime.toFixed(2)}`,
+        `speed ${v.playbackRate.toFixed(2)}`,
+        `${v.videoWidth}×${v.videoHeight}`,
+        `dropped ${q ? `${q.droppedVideoFrames}/${q.totalVideoFrames}` : "?"}`,
+        v.error ? `ERROR ${v.error.code}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    });
+    return () => setDiagProbe("video", null);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;

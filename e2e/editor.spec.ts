@@ -261,3 +261,26 @@ test("works offline once loaded (PWA)", async ({ page, context, isMobile }) => {
   await page.getByRole("button", { name: "New project" }).first().click();
   await expect(page.getByRole("button", { name: "Back to home" })).toBeVisible(); // lazy editor chunk served from cache
 });
+
+test("diagnostics: Menu shows a live playback panel, and hides it again", async ({
+  page,
+  isMobile,
+}) => {
+  await openEditor(page, !!isMobile);
+  const panel = page.getByTestId("diag-panel");
+  const menu = isMobile ? page.getByRole("button", { name: "Menu" }) : page.locator(".ve-menu");
+  await expect(panel).toHaveCount(0);
+
+  await menu.click();
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("FreeCut v");
+  await expect(panel).toContainText("paused");
+
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(panel).toContainText("PLAYING");
+  await expect(panel).toContainText("recent:");
+  await expect(panel).toContainText("clock");
+
+  await menu.click();
+  await expect(panel).toHaveCount(0);
+});
