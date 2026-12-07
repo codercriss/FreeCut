@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useProjectStore } from "../store/ProjectContext";
 
-const isTyping = (t: EventTarget | null): boolean => {
+export const isTyping = (t: EventTarget | null): boolean => {
   const el = t as HTMLElement | null;
   if (!el || !el.tagName) return false;
   return (

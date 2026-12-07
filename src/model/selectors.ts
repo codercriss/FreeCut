@@ -41,3 +41,15 @@ export function defaultSelection(p: Project): Id[] {
   const first = main ? clipsOnTrack(p, main.id)[0] : undefined;
   return first ? [first.id] : [];
 }
+
+/**
+ * Which clips a "Split" at `frame` would cut: only clips the playhead is strictly INSIDE (a cut at a clip's very first
+ * or last frame would leave an empty piece). If some clips are selected, only those; with nothing selected, the clip
+ * on the main track under the playhead (what people expect to be cut). Empty = nothing to split here.
+ */
+export function splitTargets(p: Project, selected: readonly Id[], frame: Frame): Id[] {
+  const inside = p.clips.filter((c) => frame > c.start && frame < clipEnd(c));
+  if (selected.length > 0) return inside.filter((c) => selected.includes(c.id)).map((c) => c.id);
+  const main = p.tracks.find((t) => t.kind === "main");
+  return inside.filter((c) => main && c.trackId === main.id).map((c) => c.id);
+}

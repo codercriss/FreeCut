@@ -1,4 +1,4 @@
-import { Mic, Plus, Trash2 } from "lucide-react";
+import { Mic, Plus } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -16,7 +16,7 @@ import { clamp } from "../../model/time";
 import { useStore } from "../../store/createStore";
 import { editorStore, setSelection } from "../../store/editorStore";
 import { useProject } from "../../store/ProjectContext";
-import { IconCircleMinus, IconCirclePlus, IconSplit } from "../../ui/icons";
+import { IconCircleMinus, IconCirclePlus } from "../../ui/icons";
 import { PlayheadHead, Ruler } from "./Clips";
 import {
   createTimeScale,
@@ -26,6 +26,7 @@ import {
   MOBILE_SCALE_MAX,
   MOBILE_SCALE_MIN,
 } from "./geometry";
+import { EditButtons } from "./EditButtons";
 import { ToggleButtons } from "./ToggleButtons";
 import { TrackClips, TrackHeads } from "./TrackParts";
 
@@ -138,12 +139,7 @@ export function MobileTimeline({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="ve-mob-tl" aria-label="Timeline">
       <div className="ve-mob-tlbar ve-hide-sb">
-        <button className="ve-tl-btn" aria-label="Split">
-          <IconSplit size={16} strokeWidth={1.8} />
-        </button>
-        <button className="ve-tl-btn" aria-label="Delete">
-          <Trash2 size={16} strokeWidth={1.8} />
-        </button>
+        <EditButtons size={16} />
         <span className="vr" />
         <button className="ve-tl-btn" aria-label="Record audio">
           <Mic size={16} strokeWidth={1.8} />

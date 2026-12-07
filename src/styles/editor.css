@@ -1019,6 +1019,14 @@
   background: #262629;
   color: #fff;
 }
+.ve-tl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ve-tl-btn:disabled:hover {
+  background: transparent;
+  color: #cfcfd3;
+}
 .ve-tl-btn.active {
   color: var(--accent);
   background: rgba(18, 198, 216, 0.14);

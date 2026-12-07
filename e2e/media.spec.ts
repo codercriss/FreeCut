@@ -79,6 +79,60 @@ test("one bad file doesn't stop the good ones", async ({ page, isMobile }) => {
   await expect(tile(page, "photo.png")).toBeVisible();
 });
 
+test("split and delete on a real clip: cut it, play across the cut, delete a piece, undo", async ({
+  page,
+  isMobile,
+}) => {
+  await openLibrary(page, !!isMobile);
+  await importFiles(page, [VIDEO]);
+  await expect(toast(page)).toContainText("Added 1 file");
+  // two copies end to end (lands at 1678 and ~1798), so there is plenty of timeline left to play after a cut
+  const add = page.getByRole("button", { name: "Add clip.webm to timeline" });
+  await add.click();
+  await add.click();
+  if (isMobile) await page.getByRole("button", { name: "Done" }).click();
+  await pause(page);
+  const all = await total(page);
+  const split = page.getByRole("button", { name: "Split" });
+  const clips = page.locator(".ve-vclip");
+  await expect(clips).toHaveCount(3);
+
+  // the second copy is selected and the playhead is at the very start (outside it): nothing to split
+  await expect(split).toBeDisabled();
+  await clips.nth(1).click(); // select the first copy instead
+
+  // put the playhead about half a second into that copy, then cut
+  await seekToFrame(page, !!isMobile, 1678 + 30, all);
+  await expect.poll(async () => toFrame(await nowTimecode(page))).toBeGreaterThanOrEqual(1678 + 20);
+  await expect(split).toBeEnabled();
+  await split.click();
+  await expect(clips).toHaveCount(4);
+  expect(await total(page)).toBe(all); // cutting never changes the length
+  const cut = toFrame(await nowTimecode(page));
+
+  // play across the cut: the clock passes it and the picture keeps following (no stall at the join)
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect
+    .poll(async () => toFrame(await nowTimecode(page)), { timeout: 15_000 })
+    .toBeGreaterThan(cut + 12);
+  const video = page.locator("video.ve-stage-vid");
+  await expect(video).toHaveCount(1);
+  const t1 = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await page.waitForTimeout(300);
+  const t2 = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  expect(t2).toBeGreaterThan(t1 + 0.1);
+  await pause(page);
+
+  // select the piece after the cut and delete it (a gap is left), and undo brings it back
+  await clips.nth(2).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(clips).toHaveCount(3);
+  expect(await total(page)).toBe(all); // the Main track magnet is off, so the gap stays and the end does not move
+  await page.getByRole("button", { name: "Undo" }).first().click();
+  await expect(clips).toHaveCount(4);
+  expect(await total(page)).toBe(all);
+});
+
 test("phone: the toast sits low over the open media sheet, and above the tool strip once the sheet is closed", async ({
   page,
   isMobile,

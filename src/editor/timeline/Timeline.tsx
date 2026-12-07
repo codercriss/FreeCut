@@ -1,11 +1,11 @@
-import { ChevronDown, Mic, MousePointer2, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ChevronDown, Mic, MousePointer2, Redo2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePlayback } from "../../engine/playback";
 import { editorStore, setSelection } from "../../store/editorStore";
 import { useStore } from "../../store/createStore";
 import { useProject, useUndoRedo } from "../../store/ProjectContext";
 import { Slider } from "../../ui/controls";
-import { IconCircleMinus, IconCirclePlus, IconSplit } from "../../ui/icons";
+import { IconCircleMinus, IconCirclePlus } from "../../ui/icons";
 import { PlayheadHead, Ruler } from "./Clips";
 import {
   createTimeScale,
@@ -16,6 +16,7 @@ import {
   timelineSeconds,
   zoomToScale,
 } from "./geometry";
+import { EditButtons } from "./EditButtons";
 import { ToggleButtons } from "./ToggleButtons";
 import { TrackClips, TrackHeads } from "./TrackParts";
 
@@ -66,12 +67,7 @@ export function Timeline() {
           >
             <Redo2 size={13} strokeWidth={1.8} />
           </button>
-          <button className="ve-tl-btn" aria-label="Split">
-            <IconSplit size={13} strokeWidth={1.8} />
-          </button>
-          <button className="ve-tl-btn" aria-label="Delete">
-            <Trash2 size={13} strokeWidth={1.8} />
-          </button>
+          <EditButtons size={13} />
         </div>
 
         <div className="ve-tl-right">

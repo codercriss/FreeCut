@@ -1,6 +1,6 @@
 import { DEFAULT_SECTIONS, DEFAULT_TRANSFORM, sectionDefaults } from "../model/defaults";
 import { clamp } from "../model/time";
-import type { Asset, BlendMode, Clip, ClipSection, Id, Project } from "../model/types";
+import type { Asset, BlendMode, Clip, ClipSection, Frame, Id, Project } from "../model/types";
 import type { Command } from "./projectStore";
 
 /** Return a project with `fn` applied to one clip; the SAME project if the clip is missing or unchanged. */
@@ -181,5 +181,69 @@ export const addClipFromAsset = (assetId: Id, clipId: Id): Command => ({
       sections: { ...DEFAULT_SECTIONS },
     };
     return { ...p, clips: [...p.clips, clip] };
+  },
+});
+
+/** Several commands as ONE step: one tap, one undo (e.g. splitting two selected clips at once). */
+export const batch = (type: string, label: string, commands: Command[]): Command => ({
+  type,
+  label,
+  apply: (p) => commands.reduce((acc, c) => c.apply(acc), p),
+});
+
+const cloneClip = (c: Clip): Clip => JSON.parse(JSON.stringify(c)) as Clip; // a clip is plain data
+
+/**
+ * Cut a clip in two at timeline frame `atFrame`: the first piece keeps the clip's id and everything before the cut,
+ * the second (`newClipId`) is an independent copy of all its settings starting at the cut. Together they show exactly
+ * what the clip showed. Nothing happens if the cut is not strictly inside the clip. `newClipId` is passed in so
+ * `apply` stays pure.
+ */
+export const splitClip = (clipId: Id, atFrame: Frame, newClipId: Id): Command => ({
+  type: "clip.split",
+  label: "Split",
+  apply: (p) => {
+    const i = p.clips.findIndex((c) => c.id === clipId);
+    if (i < 0 || p.clips.some((c) => c.id === newClipId) || !Number.isInteger(atFrame)) return p;
+    const clip = p.clips[i];
+    const end = clip.start + clip.duration;
+    if (atFrame <= clip.start || atFrame >= end) return p;
+    const firstLength = atFrame - clip.start;
+    const second: Clip = {
+      ...cloneClip(clip),
+      id: newClipId,
+      start: atFrame,
+      duration: end - atFrame,
+      // source frames used by the first piece = its timeline length × speed (kept whole: the model is in whole frames)
+      sourceIn: clip.sourceIn + Math.round(firstLength * clip.speed),
+    };
+    const clips = [...p.clips];
+    clips.splice(i, 1, { ...clip, duration: firstLength }, second);
+    return { ...p, clips };
+  },
+});
+
+/**
+ * Delete clips. With `ripple`, clips after a deleted one on the MAIN track move left to close the gap (the "Main track
+ * magnet" behaviour); other tracks are never shifted, so overlays and audio stay where they are.
+ */
+export const removeClips = (clipIds: readonly Id[], ripple: boolean): Command => ({
+  type: "clip.remove",
+  label: "Delete",
+  apply: (p) => {
+    const gone = new Set(clipIds.filter((id) => p.clips.some((c) => c.id === id)));
+    if (gone.size === 0) return p;
+    const removed = p.clips.filter((c) => gone.has(c.id));
+    const mainTracks = new Set(p.tracks.filter((t) => t.kind === "main").map((t) => t.id));
+    const clips = p.clips
+      .filter((c) => !gone.has(c.id))
+      .map((c) => {
+        if (!ripple || !mainTracks.has(c.trackId)) return c;
+        const shift = removed
+          .filter((r) => r.trackId === c.trackId && r.start + r.duration <= c.start)
+          .reduce((n, r) => n + r.duration, 0);
+        return shift > 0 ? { ...c, start: c.start - shift } : c;
+      });
+    return { ...p, clips };
   },
 });
