@@ -123,13 +123,26 @@ test("split and delete on a real clip: cut it, play across the cut, delete a pie
   expect(t2).toBeGreaterThan(t1 + 0.1);
   await pause(page);
 
-  // select the piece after the cut and delete it (a gap is left), and undo brings it back
+  // select the piece after the cut and delete it, and undo brings it back
   await clips.nth(2).click();
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(clips).toHaveCount(3);
-  expect(await total(page)).toBe(all); // the Main track magnet is off, so the gap stays and the end does not move
+  // the Main track magnet is on by default: the later clip slides left to close the gap, so the project is shorter
+  expect(await total(page)).toBeLessThan(all);
   await page.getByRole("button", { name: "Undo" }).first().click();
   await expect(clips).toHaveCount(4);
+  expect(await total(page)).toBe(all);
+
+  // with the magnet off, the same delete leaves a gap and the end does not move
+  const magnet = isMobile
+    ? page.getByRole("button", { name: "Main track magnet" })
+    : page.getByTitle("Main track magnet");
+  await expect(magnet).toHaveAttribute("aria-pressed", "true");
+  await magnet.click();
+  await expect(page.getByTestId("flash")).toContainText("Main track magnet off");
+  await clips.nth(2).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(clips).toHaveCount(3);
   expect(await total(page)).toBe(all);
 });
 

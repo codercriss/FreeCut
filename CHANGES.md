@@ -1,51 +1,56 @@
-# CHANGES — v1.4.12 → v1.5.0 (Split and Delete are real — first Phase 2 editing feature)
+# CHANGES — v1.5.0 → v1.5.1 (gap-closing is the default; toggles say what they did)
 
-## Where things stand
+## What you reported
 
-- **Phone playback works** (you confirmed). **CI is parked at your request** — the WebKit job is still red; the
-  diagnostic digest step and the raw-bytes storage fallback are in place for when we come back to it (open the webkit
-  job → step *Digest of what failed and why*).
-- Moving on to **editing**. The Split and Delete buttons on the timeline were mock; now they work.
+- With the magnet on, deleting a middle piece didn't slide the later ones left.
+- And: do what I recommended — close the gap by default.
 
-## What you can do now
+## What I found
 
-| | Phone | Desktop |
-|---|---|---|
-| **Split** | Tap a clip to select it, scroll the playhead inside it, tap **Split** (scissors) | Select a clip, put the playhead inside it, click **Split** or press **S** |
-| **Delete** | Tap a clip, tap **Delete** (bin) | Select a clip, click **Delete** or press **Delete / Backspace** |
-| **Undo** | Undo (player bar) — one tap undoes one Split or Delete | Undo button or Ctrl/Cmd+Z |
+I reproduced your exact flow with real taps on the real toggle, on both the phone and desktop layouts. **With the
+Main track magnet on, deleting the middle clip does close the gap** (the timeline went from 1918 to 1798 frames); with it
+off, nothing moves. So the delete logic itself is right.
 
-- With nothing selected, **Split** cuts the main-track clip under the playhead.
-- A cut never changes the video: the two pieces together show exactly what the clip showed (sound and speed
-  included). Each piece keeps all the clip's settings.
-- **Delete** follows the **Main track magnet** toggle (magnet symbol): **on** — later clips on the main track slide left
-  to close the gap; **off** (the default) — the gap stays. *This is a decision for you: say if you want the gap to
-  close by default.*
-- Both buttons grey out when there is nothing to do, and both pause playback first.
+The most likely trap is that the toolbar has **two magnet-looking icons**: the **two-blocks-joined** icon is *Main track
+magnet* (the one Delete uses); the **horseshoe** is *Auto snapping* (no effect on Delete yet). I can't prove that's what
+happened on your phone, so I've made it impossible to miss next time (below). There was also a second, hidden problem:
+the old default was *off*, and a device that had ever saved its toggles would have kept "off" even after I changed the
+default.
+
+## What changed
+
+1. **Closing the gap is now the default** (Main track magnet starts **on**). A one-time migration resets the magnet
+   setting on devices that saved the old default (yours included); your other toggles are untouched, and anything you
+   choose from now on is remembered.
+2. **Every timeline toggle now tells you what it is and what it did**, in a small message above the tool strip for
+   about two seconds:
+   - "Main track magnet **on**: deleting a clip closes the gap" / "…**off**: deleting a clip leaves a gap"
+   - "Auto snapping on/off", "Linkage on/off", "Preview axis on/off"
 
 ## Verification (run here)
 
-typecheck · lint · format · **538 unit tests in 47 files** (+25 new) · build — green. Chromium e2e: phone **25 passed**,
-desktop **26 passed** (3 / 4 skipped by design), including a new real-browser test: import a clip, add it twice, cut
-it, **play across the cut**, delete a piece, undo. WebKit: CI (parked).
+typecheck · lint · format · **545 unit tests in 49 files** (+7 new) · build — green. Chromium e2e: phone **25 passed**,
+desktop **25 passed** (4 skipped by design). The split/delete e2e now checks: default gap-closing, the on-screen
+message, and the magnet-off path (gap stays). WebKit CI: parked.
 
-## How to test on the iPhone (P19)
+## How to check on the iPhone (P20)
 
-1. Add a video to the timeline, tap it to select, scroll the playhead into the middle, tap **Split**. The clip becomes
-   two; the timeline length doesn't change.
-2. Press Play from before the cut. Does it play **across the join** smoothly, or does the picture hiccup there?
-   (With a heavy clip it may — that is the "pre-warm the next clip" item, and I would like to know.)
-3. Tap the second piece, tap **Delete**, then **Undo**. Turn the magnet on (magnet icon) and delete a *middle* piece:
-   the later ones should slide left.
+1. Open the app and the editor. Delete a **middle** clip (add a video twice, delete the first copy): the later one
+   should slide left **without touching any toggle**.
+2. Tap the **two-blocks icon**: a message should say "Main track magnet off…". Delete another middle clip: the gap
+   stays. Tap it again: "…on…".
+3. Tap the **horseshoe**: it should say "Auto snapping…" — that's a different thing.
+4. If a delete still doesn't slide left with the magnet on, send me a screenshot taken right after tapping the icon
+   (the message will show which toggle it was).
 
 ## Changed / new files
 
-- `src/store/commands.ts` *(splitClip, removeClips, batch)*; `src/model/selectors.ts` *(splitTargets)*
-- `src/editor/timeline/EditButtons.tsx` **(new)**; `Timeline.tsx`, `MobileTimeline.tsx` *(use it)*; `src/editor/shortcuts.ts`; `src/styles/editor.css`
-- Tests: `src/store/editing.test.ts` **(new)**, `src/editor/timeline/EditButtons.test.tsx` **(new)**, `e2e/media.spec.ts`
-- `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `Roadmap.md`, `package.json`, `package-lock.json`
+- `src/store/prefsStore.ts` *(default + migration)*; `src/store/prefsStore.test.ts` **(new)**
+- `src/ui/flash.ts` **(new)**, `src/editor/Flash.tsx` **(new)**, `src/editor/Flash.test.tsx` **(new)**, `src/editor/Editor.tsx`
+- `src/editor/timeline/ToggleButtons.tsx`; `src/styles/editor.css`; `e2e/media.spec.ts`
+- `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `package.json`, `package-lock.json`
 
-## What's next (Phase 2, in order of how much it unlocks)
+## What's next
 
-Trim (drag a clip's ends), then move/reorder, then multi-select, duplicate/copy-paste, and snapping. If the phone
-test shows a hiccup at the join, "pre-warm the next clip" jumps the queue.
+Trim by dragging a clip's ends (the other editing action people do constantly), then move/reorder. If P19's question —
+does playback hiccup at the join of a cut — shows a stutter on a heavy clip, "pre-warm the next clip" goes first.

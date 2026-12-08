@@ -3,6 +3,7 @@ import { useIsMobile, type LayoutMode } from "../app/useIsMobile";
 import "../styles/editor.css";
 import { DesktopApp } from "./DesktopApp";
 import { DiagPanel } from "./DiagPanel";
+import { Flash } from "./Flash";
 import { ImportToast } from "./ImportToast";
 import { MobileApp } from "./MobileApp";
 import { useUndoRedoShortcuts } from "./shortcuts";
@@ -27,6 +28,7 @@ export default function Editor({ layout = "auto" }: { layout?: LayoutMode }) {
       )}
       <ImportToast />
       <DiagPanel />
+      <Flash />
     </div>
   );
 }
