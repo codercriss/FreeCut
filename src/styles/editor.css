@@ -2326,3 +2326,43 @@
   text-align: center;
   pointer-events: none;
 }
+
+/* Trim grips on a selected clip: drag the left one to cut from the front, the right one to move the end (L-069). */
+.ve-trim {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  bottom: 0;
+  width: min(14px, 28%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.94);
+  cursor: ew-resize;
+  touch-action: none; /* a drag on a grip trims; it must not scroll the (phone) timeline */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ve-trim::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  right: -10px; /* a larger target for a finger than the grip you see */
+}
+.ve-trim::after {
+  content: "";
+  width: 2px;
+  height: 38%;
+  border-radius: 1px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.ve-trim-l {
+  left: 0;
+  border-radius: 6px 0 0 6px;
+}
+.ve-trim-r {
+  right: 0;
+  border-radius: 0 6px 6px 0;
+}

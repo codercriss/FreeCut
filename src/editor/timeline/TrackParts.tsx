@@ -31,6 +31,7 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
           width: scale.framesToWidth(clip.duration),
           top: row.clipTop,
           height: row.clipHeight,
+          pxPerFrame: scale.framesToWidth(1),
         };
         const common = {
           clip,

@@ -3,7 +3,7 @@ import { splitTargets } from "../model/selectors";
 import { createSampleProject } from "../model/sample";
 import { validateProject } from "../model/schema";
 import type { Clip, Project } from "../model/types";
-import { addClipFromAsset, batch, removeClips, splitClip } from "./commands";
+import { addClipFromAsset, batch, removeClips, splitClip, trimClip } from "./commands";
 import { createProjectStore } from "./projectStore";
 
 const P = () => createSampleProject(1);
@@ -176,5 +176,38 @@ describe("splitTargets", () => {
     expect(splitTargets(p, ["clip-main"], 1678)).toEqual([]);
     expect(splitTargets(p, [], 99999)).toEqual([]);
     expect(splitTargets(p, ["clip-audio"], 314)).toEqual([]);
+  });
+});
+
+describe("trimClip", () => {
+  it("is one undoable step, and the end can be shortened", () => {
+    const store = createProjectStore(P());
+    const before = store.getProject().clips;
+    expect(store.execute(trimClip("clip-main", "end", -300, false))).toBe(true);
+    expect(clip(store.getProject(), "clip-main").duration).toBe(1678 - 300);
+    store.undo();
+    expect(store.getProject().clips).toEqual(before);
+    store.redo();
+    expect(clip(store.getProject(), "clip-main").duration).toBe(1378);
+  });
+
+  it("with ripple (magnet) on the main track it pulls the following main clip left; a trim past the limits is clamped", () => {
+    const store = createProjectStore(addClipFromAsset("asset-moraine", "clip-2").apply(P())); // clip-2 at 1678
+    store.execute(trimClip("clip-main", "end", -200, true));
+    expect(clip(store.getProject(), "clip-2").start).toBe(1478);
+    // clip-main already shows the whole file: it cannot grow at the end; and a huge shortening leaves one frame
+    const before = store.getProject();
+    expect(store.execute(trimClip("clip-main", "end", 5000, true))).toBe(true); // can grow back by the 200 cut off
+    expect(clip(store.getProject(), "clip-main").duration).toBe(1678);
+    expect(store.getProject()).not.toBe(before);
+    store.execute(trimClip("clip-main", "end", -99999, true));
+    expect(clip(store.getProject(), "clip-main").duration).toBe(1);
+  });
+
+  it("changes nothing for an impossible trim", () => {
+    const p = P();
+    expect(trimClip("clip-main", "end", 50, false).apply(p)).toBe(p); // already the whole file
+    expect(trimClip("clip-main", "start", -50, false).apply(p)).toBe(p); // already starts at frame 0 of the file
+    expect(trimClip("nope", "end", -5, false).apply(p)).toBe(p);
   });
 });

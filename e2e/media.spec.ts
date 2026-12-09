@@ -146,6 +146,69 @@ test("split and delete on a real clip: cut it, play across the cut, delete a pie
   expect(await total(page)).toBe(all);
 });
 
+/** Drag a trim grip with the mouse by `dx` pixels (positive = right). */
+async function dragGrip(page: Page, edge: "start" | "end", dx: number) {
+  const grip = page.locator(`[data-trim="${edge}"]`);
+  await expect(grip).toBeVisible();
+  await grip.scrollIntoViewIfNeeded(); // a person would scroll to it; the grip can sit outside the visible timeline
+  const b = (await grip.boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y, { steps: 5 });
+  await page.mouse.move(x + dx, y, { steps: 5 });
+  await page.mouse.up();
+}
+
+test("trim: drag the grips of a real clip — the length changes, the footage shown is the trimmed part, undo restores", async ({
+  page,
+  isMobile,
+}) => {
+  await openLibrary(page, !!isMobile);
+  await importFiles(page, [fx("clip8.webm")]); // 8 s = 480 frames
+  await expect(toast(page)).toContainText("Added 1 file");
+  await page.getByRole("button", { name: "Add clip8.webm to timeline" }).click(); // lands at 1678, selected
+  if (isMobile) await page.getByRole("button", { name: "Done" }).click();
+  await pause(page);
+  const all = 1678 + 480;
+  expect(await total(page)).toBe(all);
+
+  // bring the clip to the middle of the view so both grips are on screen, then measure its size
+  await seekToFrame(page, !!isMobile, 1678 + 240, all);
+  const clipBox = page.locator('.ve-vclip[aria-selected="true"]');
+  await expect(clipBox).toHaveCount(1);
+  const wide = (await clipBox.boundingBox())!.width;
+
+  // cut about a quarter off the FRONT (the magnet is on by default: the clip keeps its place, what follows closes up)
+  await dragGrip(page, "start", wide / 4);
+  await expect.poll(() => total(page)).toBeLessThan(all - 100); // ≈ 120 frames shorter (wait: the screen follows a frame later)
+  const afterFront = await total(page);
+  expect(all - afterFront).toBeLessThan(140);
+
+  // the picture at the clip's first frames now comes from ~2 s into the file, not from 0
+  await seekToFrame(page, !!isMobile, 1678 + 10, afterFront);
+  const video = page.locator("video.ve-stage-vid");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 20_000 })
+    .toBeGreaterThan(1.7);
+
+  // then about a quarter off the END
+  await seekToFrame(page, !!isMobile, 1678 + 150, afterFront);
+  const narrow = (await clipBox.boundingBox())!.width;
+  await dragGrip(page, "end", -narrow / 4);
+  await expect.poll(() => total(page)).toBeLessThan(afterFront - 70);
+  const afterEnd = await total(page);
+  expect(afterFront - afterEnd).toBeLessThan(100);
+
+  // two drags = two undo steps, and the length is back
+  const undo = page.getByRole("button", { name: "Undo" }).first();
+  await undo.click();
+  await expect.poll(() => total(page)).toBe(afterFront);
+  await undo.click();
+  await expect.poll(() => total(page)).toBe(all);
+});
+
 test("phone: the toast sits low over the open media sheet, and above the tool strip once the sheet is closed", async ({
   page,
   isMobile,

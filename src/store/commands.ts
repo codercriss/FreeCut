@@ -1,5 +1,6 @@
 import { DEFAULT_SECTIONS, DEFAULT_TRANSFORM, sectionDefaults } from "../model/defaults";
 import { clamp } from "../model/time";
+import { applyTrim, type TrimEdge } from "../model/trim";
 import type { Asset, BlendMode, Clip, ClipSection, Frame, Id, Project } from "../model/types";
 import type { Command } from "./projectStore";
 
@@ -246,4 +247,14 @@ export const removeClips = (clipIds: readonly Id[], ripple: boolean): Command =>
       });
     return { ...p, clips };
   },
+});
+
+/**
+ * Trim one end of a clip by `delta` frames (see `model/trim.ts` for the rules, including ripple on the main track).
+ * `ripple` = the Main track magnet is on. The amount is clamped to what is allowed; nothing to do = no change.
+ */
+export const trimClip = (clipId: Id, edge: TrimEdge, delta: number, ripple: boolean): Command => ({
+  type: "clip.trim",
+  label: "Trim",
+  apply: (p) => applyTrim(p, clipId, edge, delta, ripple),
 });

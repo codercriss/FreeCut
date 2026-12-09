@@ -1,13 +1,17 @@
 import { SlidersHorizontal, Sparkles } from "lucide-react";
 import { mmss, hhmmss } from "../../model/time";
+import { trimmedClip } from "../../model/trim";
 import type { Asset, Clip } from "../../model/types";
 import { IconFilters } from "../../ui/icons";
 import { cellStyle, frameIndexAt } from "../../media/filmstrip";
 import { useFilmstrip } from "../../media/useFilmstrip";
 import { usePosterUrl } from "../../media/useMediaUrl";
+import { useStore } from "../../store/createStore";
 import { lcg } from "../../util/random";
 import { Scene } from "../footage/scenes";
 import { rulerStep } from "./geometry";
+import { TrimHandles } from "./TrimHandles";
+import { trimPreviewStore } from "./trimPreview";
 
 /** Static placeholder waveform (seeded). Replaced by real, Worker-generated waveforms in Phase 1. */
 const WAVE = (() => {
@@ -69,6 +73,23 @@ interface ClipBox {
   width: number;
   top: number;
   height: number;
+  /** Pixels per frame at the current zoom; with it, a selected clip shows its trim grips. */
+  pxPerFrame?: number;
+}
+
+/**
+ * While a trim grip is being dragged, the clip (only this clip) is drawn as it WILL be: the box, the length chip and
+ * the filmstrip all follow the finger. The project itself changes once, on release.
+ */
+function useTrimPreview(clip: Clip, box: Pick<ClipBox, "left" | "width" | "pxPerFrame">) {
+  const pv = useStore(trimPreviewStore, (s) => (s.id === clip.id ? s : null));
+  if (!pv || !box.pxPerFrame) return { clip, left: box.left, width: box.width };
+  const t = trimmedClip(clip, pv.edge, pv.d, pv.rip, pv.still);
+  return {
+    clip: { ...clip, ...t },
+    left: box.left + (t.start - clip.start) * box.pxPerFrame,
+    width: box.width + (t.duration - clip.duration) * box.pxPerFrame,
+  };
 }
 
 interface VideoClipProps extends ClipBox {
@@ -80,16 +101,22 @@ interface VideoClipProps extends ClipBox {
 }
 
 export function VideoClip({
-  clip,
+  clip: stored,
   asset,
   fps,
-  left,
-  width,
+  left: storedLeft,
+  width: storedWidth,
   top,
   height,
+  pxPerFrame,
   selected,
   onToggle,
 }: VideoClipProps) {
+  const { clip, left, width } = useTrimPreview(stored, {
+    left: storedLeft,
+    width: storedWidth,
+    pxPerFrame,
+  });
   const scene = asset.source.type === "generated" ? asset.source.thumb || asset.source.scene : null;
   // A drawn demo scene costs ~500 SVG shapes per cell (zooming in used to create dozens of them), so those clips use
   // few, wider cells; photo/video cells are cheap bitmaps and keep the dense strip.
@@ -104,6 +131,7 @@ export function VideoClip({
       data-clip-id={clip.id}
       aria-selected={selected}
     >
+      {selected && pxPerFrame ? <TrimHandles clip={stored} pxPerFrame={pxPerFrame} /> : null}
       <div className="ve-vhead">
         {/* Only advertise what the clip actually has (imported clips start with none). */}
         {clip.effects.length > 0 && (
@@ -170,16 +198,22 @@ interface AudioClipProps extends ClipBox {
 }
 
 export function AudioClip({
-  clip,
+  clip: stored,
   asset,
   fps,
-  left,
-  width,
+  left: storedLeft,
+  width: storedWidth,
   top,
   height,
+  pxPerFrame,
   selected,
   onToggle,
 }: AudioClipProps) {
+  const { clip, left, width } = useTrimPreview(stored, {
+    left: storedLeft,
+    width: storedWidth,
+    pxPerFrame,
+  });
   return (
     <div
       className={`ve-clip ve-aclip${selected ? " sel" : ""}`}
@@ -188,6 +222,7 @@ export function AudioClip({
       data-clip-id={clip.id}
       aria-selected={selected}
     >
+      {selected && pxPerFrame ? <TrimHandles clip={stored} pxPerFrame={pxPerFrame} /> : null}
       <div className="ve-ahead">
         {clip.speed !== 1 && <span className="ve-chip">Speed {clip.speed.toFixed(1)}x</span>}
         <span className="ve-chip">{asset.name}</span>

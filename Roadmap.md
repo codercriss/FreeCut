@@ -183,7 +183,7 @@ Each phase lists **scope**, **new capabilities beyond what the UI currently sugg
 - **Acceptance:** several projects, a 1–2 min 4K phone video edits smoothly via its proxy, and storage use is visible.
 
 ### Phase 2 — Timeline editing core
-**Progress:** *2.0 delivered in v1.5.0 — **split at playhead** and **delete** (undoable; buttons + S / Delete keys; delete honours the Main track magnet) — L-067.* Delete closes the main-track gap by default (Main track magnet on; v1.5.1, L-068). Next: trim, move/reorder, multi-select, duplicate/copy-paste, snapping.
+**Progress:** *2.0 delivered in v1.5.0 — **split at playhead** and **delete** (undoable; buttons + S / Delete keys; delete honours the Main track magnet) — L-067.* Delete closes the main-track gap by default (Main track magnet on; v1.5.1, L-068). *2.1 delivered in v1.6.0 — **trim by dragging a clip's ends** (live preview, one undo step, ripple on the main track with the magnet; L-069).* Next: move/reorder, multi-select, duplicate/copy-paste, snapping.
 **Scope**
 - **Tracks:** unlimited video/overlay tracks, audio tracks, text/effect tracks; add/remove/reorder/lock/hide/mute/solo; track height presets.
 - **Selection:** click, shift/ctrl multi-select, marquee, select-all, select-forward.
