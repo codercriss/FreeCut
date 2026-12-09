@@ -5,6 +5,9 @@ import { setTrackMuted } from "../../store/commands";
 import { useProjectStore } from "../../store/ProjectContext";
 import { IconAudioTrack, IconCover } from "../../ui/icons";
 import { AudioClip, VideoClip } from "./Clips";
+import { movePreviewStore } from "./movePreview";
+import { useMoveController } from "./useMoveController";
+import { useStore } from "../../store/createStore";
 import type { TimeScale, TrackRow } from "./geometry";
 
 interface ClipsProps {
@@ -20,8 +23,22 @@ interface ClipsProps {
 export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }: ClipsProps) {
   const byId = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets]);
   const rowOf = useMemo(() => new Map(rows.map((r) => [r.track.id, r])), [rows]);
+  const { bind, guardClick } = useMoveController(scale.framesToWidth(1));
+  const marker = useStore(movePreviewStore, (s) => s);
+  const markerRow =
+    marker.indicator !== null && marker.trackId ? rowOf.get(marker.trackId) : undefined;
   return (
     <>
+      {markerRow && marker.indicator !== null ? (
+        <div
+          className="ve-move-marker"
+          style={{
+            left: scale.frameToX(marker.indicator),
+            top: markerRow.clipTop,
+            height: markerRow.clipHeight,
+          }}
+        />
+      ) : null}
       {clips.map((clip) => {
         const row = rowOf.get(clip.trackId);
         const asset = byId.get(clip.assetId);
@@ -38,7 +55,8 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
           asset,
           fps: scale.fps,
           selected: selectedIds.includes(clip.id),
-          onToggle: () => onToggle(clip.id),
+          onToggle: guardClick(() => onToggle(clip.id)),
+          moveHandlers: bind(clip),
           ...box,
         };
         return row.track.kind === "audio" ? (

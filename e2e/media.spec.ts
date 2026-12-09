@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -205,6 +205,65 @@ test("trim: drag the grips of a real clip — the length changes, the footage sh
   const undo = page.getByRole("button", { name: "Undo" }).first();
   await undo.click();
   await expect.poll(() => total(page)).toBe(afterFront);
+  await undo.click();
+  await expect.poll(() => total(page)).toBe(all);
+});
+
+/** Drag a whole clip with the mouse by `dx` pixels (positive = right), pressing it in the middle. */
+async function dragClip(page: Page, clip: Locator, dx: number) {
+  await clip.scrollIntoViewIfNeeded();
+  const b = (await clip.boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx / 2, y, { steps: 6 });
+  await page.mouse.move(x + dx, y, { steps: 6 });
+  await page.mouse.up();
+}
+
+test("move: drag a real clip — re-order on the main track (magnet on), free move (magnet off), undo", async ({
+  page,
+  isMobile,
+}) => {
+  await openLibrary(page, !!isMobile);
+  await importFiles(page, [VIDEO]);
+  await expect(toast(page)).toContainText("Added 1 file");
+  const add = page.getByRole("button", { name: "Add clip.webm to timeline" });
+  await add.click();
+  await add.click(); // two copies end to end after the sample clip: A (~1678–1798), B (~1798–1918)
+  if (isMobile) await page.getByRole("button", { name: "Done" }).click();
+  await pause(page);
+  const all = await total(page);
+  const clips = page.locator(".ve-vclip");
+  await expect(clips).toHaveCount(3);
+  // find the two copies by their ids, not their position on the page (a re-order can swap positions)
+  const idA = (await clips.nth(1).getAttribute("data-clip-id"))!;
+  const idB = (await clips.nth(2).getAttribute("data-clip-id"))!;
+  const a = page.locator(`[data-clip-id="${idA}"]`);
+  const b = page.locator(`[data-clip-id="${idB}"]`);
+  const leftOf = (l: Locator) => l.evaluate((el) => parseFloat((el as HTMLElement).style.left));
+  const aBeforeB = async () => (await leftOf(a)) < (await leftOf(b));
+  await seekToFrame(page, !!isMobile, 1678 + 120, all); // bring them into view
+  expect(await aBeforeB()).toBe(true);
+
+  // magnet on (the default): dragging B left past A's middle re-orders them; the project is no longer or shorter
+  const gap = (await leftOf(b)) - (await leftOf(a));
+  await dragClip(page, b, -gap * 1.7);
+  await expect.poll(async () => !(await aBeforeB())).toBe(true);
+  expect(await total(page)).toBe(all);
+  const undo = page.getByRole("button", { name: "Undo" }).first();
+  await undo.click();
+  await expect.poll(aBeforeB).toBe(true);
+
+  // magnet off: a free move into the empty space after the last clip makes the project longer
+  const magnet = isMobile
+    ? page.getByRole("button", { name: "Main track magnet" })
+    : page.getByTitle("Main track magnet");
+  await magnet.click();
+  await expect(page.getByTestId("flash")).toContainText("Main track magnet off");
+  await dragClip(page, b, 150);
+  await expect.poll(() => total(page)).toBeGreaterThan(all);
   await undo.click();
   await expect.poll(() => total(page)).toBe(all);
 });

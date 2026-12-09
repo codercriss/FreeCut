@@ -1,5 +1,6 @@
 import { DEFAULT_SECTIONS, DEFAULT_TRANSFORM, sectionDefaults } from "../model/defaults";
 import { clamp } from "../model/time";
+import { applyMove } from "../model/move";
 import { applyTrim, type TrimEdge } from "../model/trim";
 import type { Asset, BlendMode, Clip, ClipSection, Frame, Id, Project } from "../model/types";
 import type { Command } from "./projectStore";
@@ -257,4 +258,14 @@ export const trimClip = (clipId: Id, edge: TrimEdge, delta: number, ripple: bool
   type: "clip.trim",
   label: "Trim",
   apply: (p) => applyTrim(p, clipId, edge, delta, ripple),
+});
+
+/**
+ * Move a clip along its track to where it was dropped (`desiredStart`): free (nearest gap that fits) or, on the main
+ * track with the magnet on (`ripple`), a re-order. See `model/move.ts`.
+ */
+export const moveClip = (clipId: Id, desiredStart: Frame, ripple: boolean): Command => ({
+  type: "clip.move",
+  label: "Move",
+  apply: (p) => applyMove(p, clipId, desiredStart, ripple),
 });

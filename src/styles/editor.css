@@ -2348,8 +2348,16 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  /* a larger target for a finger than the grip you see — but only OUTWARD, so on a short clip the grips never swallow
+     the middle of the clip (that is where you press to move it) */
+}
+.ve-trim-l::before {
   left: -10px;
-  right: -10px; /* a larger target for a finger than the grip you see */
+  right: 0;
+}
+.ve-trim-r::before {
+  left: 0;
+  right: -10px;
 }
 .ve-trim::after {
   content: "";
@@ -2365,4 +2373,27 @@
 .ve-trim-r {
   right: 0;
   border-radius: 0 6px 6px 0;
+}
+
+/* Moving clips (L-070): no text-selection or iOS "callout" on a long press; a lifted look while dragging. */
+.ve-clip {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ve-clip.moving {
+  z-index: 9;
+  opacity: 0.88;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  cursor: grabbing;
+}
+.ve-move-marker {
+  position: absolute;
+  z-index: 8;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #4cc9f0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }

@@ -1,4 +1,5 @@
 import { SlidersHorizontal, Sparkles } from "lucide-react";
+import type { HTMLAttributes } from "react";
 import { mmss, hhmmss } from "../../model/time";
 import { trimmedClip } from "../../model/trim";
 import type { Asset, Clip } from "../../model/types";
@@ -10,6 +11,7 @@ import { useStore } from "../../store/createStore";
 import { lcg } from "../../util/random";
 import { Scene } from "../footage/scenes";
 import { rulerStep } from "./geometry";
+import { movePreviewStore } from "./movePreview";
 import { TrimHandles } from "./TrimHandles";
 import { trimPreviewStore } from "./trimPreview";
 
@@ -75,6 +77,8 @@ interface ClipBox {
   height: number;
   /** Pixels per frame at the current zoom; with it, a selected clip shows its trim grips. */
   pxPerFrame?: number;
+  /** Pointer handlers that let the clip be dragged along its track (see useMoveController). */
+  moveHandlers?: HTMLAttributes<HTMLElement>;
 }
 
 /**
@@ -83,12 +87,23 @@ interface ClipBox {
  */
 function useTrimPreview(clip: Clip, box: Pick<ClipBox, "left" | "width" | "pxPerFrame">) {
   const pv = useStore(trimPreviewStore, (s) => (s.id === clip.id ? s : null));
-  if (!pv || !box.pxPerFrame) return { clip, left: box.left, width: box.width };
+  const mv = useStore(movePreviewStore, (s) => (s.id === clip.id ? s : null));
+  if (mv && box.pxPerFrame) {
+    // being moved: the same clip, drawn at the dragged position
+    return {
+      clip,
+      left: box.left + (mv.start - clip.start) * box.pxPerFrame,
+      width: box.width,
+      moving: true,
+    };
+  }
+  if (!pv || !box.pxPerFrame) return { clip, left: box.left, width: box.width, moving: false };
   const t = trimmedClip(clip, pv.edge, pv.d, pv.rip, pv.still);
   return {
     clip: { ...clip, ...t },
     left: box.left + (t.start - clip.start) * box.pxPerFrame,
     width: box.width + (t.duration - clip.duration) * box.pxPerFrame,
+    moving: false,
   };
 }
 
@@ -109,10 +124,11 @@ export function VideoClip({
   top,
   height,
   pxPerFrame,
+  moveHandlers,
   selected,
   onToggle,
 }: VideoClipProps) {
-  const { clip, left, width } = useTrimPreview(stored, {
+  const { clip, left, width, moving } = useTrimPreview(stored, {
     left: storedLeft,
     width: storedWidth,
     pxPerFrame,
@@ -125,9 +141,10 @@ export function VideoClip({
   const strip = useFilmstrip(asset, fps);
   return (
     <div
-      className={`ve-clip ve-vclip${selected ? " sel" : ""}`}
+      className={`ve-clip ve-vclip${selected ? " sel" : ""}${moving ? " moving" : ""}`}
       style={{ left, width, top, height }}
       onClick={onToggle}
+      {...moveHandlers}
       data-clip-id={clip.id}
       aria-selected={selected}
     >
@@ -206,19 +223,21 @@ export function AudioClip({
   top,
   height,
   pxPerFrame,
+  moveHandlers,
   selected,
   onToggle,
 }: AudioClipProps) {
-  const { clip, left, width } = useTrimPreview(stored, {
+  const { clip, left, width, moving } = useTrimPreview(stored, {
     left: storedLeft,
     width: storedWidth,
     pxPerFrame,
   });
   return (
     <div
-      className={`ve-clip ve-aclip${selected ? " sel" : ""}`}
+      className={`ve-clip ve-aclip${selected ? " sel" : ""}${moving ? " moving" : ""}`}
       style={{ left, width, top, height }}
       onClick={onToggle}
+      {...moveHandlers}
       data-clip-id={clip.id}
       aria-selected={selected}
     >

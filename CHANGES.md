@@ -1,52 +1,57 @@
-# CHANGES — v1.5.1 → v1.6.0 (trim a clip by dragging its ends)
+# CHANGES — v1.6.0 → v1.7.0 (move and re-order clips by dragging)
 
 ## Where things stand
 
-You confirmed playback across a cut is smooth, so the "pre-warm the next clip" idea stays parked. CI is still parked.
-This release adds the next basic editing action: **trimming**.
+Trim works and the grips are fine on your phone — thank you. CI is still parked. This release adds the next
+basic editing action: **moving clips**.
 
 ## What you can do now
 
-1. **Tap a clip to select it.** White grips appear at its left and right ends.
-2. **Drag the right grip** to change where the clip ends (shorter, or longer if the video has more footage).
-3. **Drag the left grip** to cut from the front.
-4. **Release** — the change is applied as one step, so **Undo** reverses a whole drag.
+- **Phone:** **press and hold** a clip for about half a second (it gets selected and gives a small buzz), then
+  **drag** it left or right. A normal swipe still scrolls the timeline as before.
+- **Desktop:** press a clip with the mouse and drag it.
+- **Release** to drop it. **Undo** puts it back in one step.
 
-While you drag, the clip redraws live (its length, its filmstrip). Playback pauses when you start dragging.
+## How it behaves
 
-## How it behaves (the rules)
+- **Main track, magnet on (the default) — re-ordering.** Drag a clip past a neighbour's middle and they swap. A blue
+  line shows where it will drop. The old spot closes up, and the clips after the new spot move over only as far as
+  needed. Drop it back where it was and nothing changes.
+- **Magnet off, or overlay/audio tracks — free moving.** The clip goes where it fits and never overlaps another clip:
+  it lands in the nearest gap big enough, even on the other side of a neighbour.
+- Playback pauses when you start dragging.
 
-- A clip can't be shorter than one frame, and can't show more of the video than the video has.
-- It can't run over the next clip.
-- **On the main track with the Main track magnet on (the default):** trimming the end pulls the later clips left
-  (or pushes them right when you lengthen it); cutting the front keeps the clip where it is and closes the gap — the
-  same as Delete. *This is a decision for you: say if you'd rather trimming never moves other clips.*
-- Magnet off: cutting the front moves the clip's start (its end stays put), and neighbours are barriers.
-- Overlay and audio tracks never move other clips.
+## A bug I found (from the previous version) and fixed
+
+The trim grips' extra touch area reached *inward* as well as outward. On a short selected clip, that covered the
+whole clip, so pressing its middle started a trim instead of a move. The new test caught it. The extra reach is now
+outward only. (The grips look and work the same.)
 
 ## Verification (run here)
 
-typecheck · lint · format · **588 unit tests in 51 files** (+43 new) · build — green. Chromium e2e: phone **26 passed**,
-desktop **26 passed** (4 skipped by design), including a new real-browser test that **drags both grips with the
-mouse** on an 8-second clip and checks: the length changes, **the picture after a front-trim really comes from
-later in the file**, and Undo restores. WebKit CI: parked.
+typecheck · lint · format · **626 unit tests in 53 files** (+38 new) · build — green. Chromium e2e: phone **27 passed**,
+desktop **27 passed** (3 skipped by design), including a new test that **drags real clips with the mouse** on both
+layouts: re-order (project length unchanged), undo, then a free move with the magnet off (project gets longer), undo.
+WebKit CI: parked.
 
-## How to test on the iPhone (P21)
+## How to test on the iPhone (P22)
 
-1. Add a video to the timeline, tap it (grips appear on both ends).
-2. Drag the **right** grip left, then right again. Does it follow your thumb? Is the grip easy to hit?
-3. Drag the **left** grip right. Press Play — the clip should start from later in the video.
-4. Undo twice. The timeline should be back to how it was.
-5. Check it doesn't scroll the timeline sideways when you drag a grip.
-Tell me if the grips are too small or too close to the clip edge for your thumb.
+1. Add a video twice (or use a project with two clips). Tap the timeline's empty area first so nothing is selected.
+2. **Swipe** along the timeline: it should still scroll as usual.
+3. **Press and hold** one clip (about half a second): you should feel a buzz and see it lift. Then drag it past
+   its neighbour's middle: a blue line shows the drop spot. Release: the two swap places. Undo.
+4. Turn the magnet **off** (the two-blocks icon) and drag a clip into empty space: it should land where you put it.
+5. If the timeline scrolls instead of the clip moving, or the clip jumps back, tell me which — that is the iOS
+   touch behaviour I couldn't test here.
 
 ## Changed / new files
 
-- `src/model/trim.ts` **(new)** + `src/model/trim.test.ts` **(new)**; `src/store/commands.ts` *(trimClip)*
-- `src/editor/timeline/TrimHandles.tsx` **(new)**, `trimPreview.ts` **(new)**, `TrimHandles.test.tsx` **(new)**;
-  `Clips.tsx`, `TrackParts.tsx`; `src/styles/editor.css`; `src/store/editing.test.ts`; `e2e/media.spec.ts`
+- `src/model/move.ts` **(new)** + `move.test.ts` **(new)**; `src/store/commands.ts` *(moveClip)*
+- `src/editor/timeline/useMoveController.ts` **(new)**, `movePreview.ts` **(new)**, `MoveClips.test.tsx` **(new)**;
+  `Clips.tsx`, `TrackParts.tsx`; `src/styles/editor.css` *(lifted look, marker, grips outward-only)*; `e2e/media.spec.ts`
 - `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `Roadmap.md`, `package.json`, `package-lock.json`
 
 ## What's next (Phase 2)
 
-Move/reorder clips (drag a clip to a new place), then multi-select, duplicate / copy-paste, and snapping.
+Dragging a clip **between tracks** (e.g. a clip onto an overlay track), then multi-select, duplicate / copy-paste,
+and snapping to the playhead and clip edges.
