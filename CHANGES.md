@@ -1,57 +1,57 @@
-# CHANGES — v1.6.0 → v1.7.0 (move and re-order clips by dragging)
+# CHANGES — v1.7.0 → v1.8.0 (sound-level meter on the phone; drag clips between tracks)
 
 ## Where things stand
 
-Trim works and the grips are fine on your phone — thank you. CI is still parked. This release adds the next
-basic editing action: **moving clips**.
+Move and re-order work on your phone — thank you. CI is still parked. Two things in this release:
 
-## What you can do now
+## 1. Sound level on the phone
 
-- **Phone:** **press and hold** a clip for about half a second (it gets selected and gives a small buzz), then
-  **drag** it left or right. A normal swipe still scrolls the timeline as before.
-- **Desktop:** press a clip with the mouse and drag it.
-- **Release** to drop it. **Undo** puts it back in one step.
+The two-bar **sound-level meter** that desktop already had is now in the phone's player bar, **just before Undo**
+(Play in the middle, then meter, Undo, Redo, Fullscreen). It reads the real level of the sound while playing and
+rests flat when paused. Same component as on desktop, a little larger for the phone.
 
-## How it behaves
+## 2. Drag a clip to another track
 
-- **Main track, magnet on (the default) — re-ordering.** Drag a clip past a neighbour's middle and they swap. A blue
-  line shows where it will drop. The old spot closes up, and the clips after the new spot move over only as far as
-  needed. Drop it back where it was and nothing changes.
-- **Magnet off, or overlay/audio tracks — free moving.** The clip goes where it fits and never overlaps another clip:
-  it lands in the nearest gap big enough, even on the other side of a neighbour.
-- Playback pauses when you start dragging.
+Same gesture as moving (phone: **press and hold**, then drag; desktop: drag), now also **up or down**.
 
-## A bug I found (from the previous version) and fixed
+- **What goes where:** video and photos can go on the main track or the overlay track; sound only on audio tracks.
+  If you drag a clip to a track that can't hold it, it simply stays in its own row.
+- **Magnet off:** the clip lands where you drop it, in the nearest gap that fits (never overlapping).
+- **Magnet on:** a clip leaving the main track closes the gap behind it; a clip arriving on the main track is dropped
+  between its clips (they make room), with the blue marker line showing where.
+- **On the phone**, the empty overlay track is normally hidden. Drag a clip **upward** past the top track and it goes
+  to the overlay; the overlay row appears once it holds something.
+- Undo reverses the whole move in one step.
 
-The trim grips' extra touch area reached *inward* as well as outward. On a short selected clip, that covered the
-whole clip, so pressing its middle started a trim instead of a move. The new test caught it. The extra reach is now
-outward only. (The grips look and work the same.)
+**Important to know:** the player shows one picture at a time. While a clip is on the overlay track, **it covers the
+main clip's picture completely** (the sound of both still plays together). Real picture-in-picture (smaller, placed
+on top) is a later feature.
 
 ## Verification (run here)
 
-typecheck · lint · format · **626 unit tests in 53 files** (+38 new) · build — green. Chromium e2e: phone **27 passed**,
-desktop **27 passed** (3 skipped by design), including a new test that **drags real clips with the mouse** on both
-layouts: re-order (project length unchanged), undo, then a free move with the magnet off (project gets longer), undo.
-WebKit CI: parked.
+typecheck · lint · format · **648 unit tests in 54 files** (+22 new) · build — green. Chromium e2e: phone **29 passed**,
+desktop **29 passed** (3 skipped by design), including real mouse drags on both layouts (re-order, free move, **up
+onto the overlay track**, undo) and a check that the meter sits right before Undo on the phone. WebKit CI: parked.
 
-## How to test on the iPhone (P22)
+## How to test on the iPhone (P23)
 
-1. Add a video twice (or use a project with two clips). Tap the timeline's empty area first so nothing is selected.
-2. **Swipe** along the timeline: it should still scroll as usual.
-3. **Press and hold** one clip (about half a second): you should feel a buzz and see it lift. Then drag it past
-   its neighbour's middle: a blue line shows the drop spot. Release: the two swap places. Undo.
-4. Turn the magnet **off** (the two-blocks icon) and drag a clip into empty space: it should land where you put it.
-5. If the timeline scrolls instead of the clip moving, or the clip jumps back, tell me which — that is the iOS
-   touch behaviour I couldn't test here.
+1. **Meter:** look at the player bar — you should see the two small bars just left of Undo. Play a clip **with
+   sound**: the bars should move with the sound; paused, they sit flat.
+2. **Between tracks:** with a video clip on the timeline, **press and hold** it, then drag **upward**. The clip
+   should follow your finger above the top track; release — it moves to the overlay track (the timeline gains a
+   row). The picture on screen should now be that clip while the playhead is over it. Undo puts it back.
+3. Drag a **sound** clip upward — it should stay on the audio track (sound can't go on a picture track).
+4. Drag the overlay clip back **down** onto the main track, over the gap between two clips: a blue line shows where.
 
 ## Changed / new files
 
-- `src/model/move.ts` **(new)** + `move.test.ts` **(new)**; `src/store/commands.ts` *(moveClip)*
-- `src/editor/timeline/useMoveController.ts` **(new)**, `movePreview.ts` **(new)**, `MoveClips.test.tsx` **(new)**;
-  `Clips.tsx`, `TrackParts.tsx`; `src/styles/editor.css` *(lifted look, marker, grips outward-only)*; `e2e/media.spec.ts`
+- `src/editor/LevelMeter.tsx` **(new)** + `LevelMeter.test.tsx` **(new)**; `PlayerPanel.tsx`, `MobileApp.tsx`; `src/styles/editor.css`
+- `src/model/move.ts` *(trackAccepts, cross-track)* + `move.test.ts`; `src/store/commands.ts` *(moveClip takes a track)*
+- `src/editor/timeline/useMoveController.ts`, `movePreview.ts`, `Clips.tsx`, `TrackParts.tsx`, `MoveClips.test.tsx`
+- `e2e/editor.spec.ts`, `e2e/media.spec.ts`
 - `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `Roadmap.md`, `package.json`, `package-lock.json`
 
 ## What's next (Phase 2)
 
-Dragging a clip **between tracks** (e.g. a clip onto an overlay track), then multi-select, duplicate / copy-paste,
-and snapping to the playhead and clip edges.
+Multi-select, duplicate and copy/paste, then snapping to the playhead and clip edges. After that the roadmap turns
+to making an overlay clip a real overlay (size and position on screen).

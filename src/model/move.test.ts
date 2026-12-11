@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMove, moveTarget } from "./move";
+import { applyMove, moveTarget, trackAccepts } from "./move";
 import { createSampleProject } from "./sample";
 import { validateProject } from "./schema";
 import type { Clip, Project } from "./types";
@@ -156,5 +156,101 @@ describe("moveTarget (what the drag shows)", () => {
         t.start,
       );
     }
+  });
+});
+
+describe("between tracks", () => {
+  const OV = "track-overlay-1";
+  const MAIN = "track-main";
+  const where = (p: Project, id: string) => {
+    const c = p.clips.find((x) => x.id === id)!;
+    return [c.trackId, c.start, c.start + c.duration];
+  };
+
+  it("pictures go on the main and overlay tracks, sound only on audio tracks", () => {
+    expect(trackAccepts("main", "video")).toBe(true);
+    expect(trackAccepts("overlay", "image")).toBe(true);
+    expect(trackAccepts("audio", "video")).toBe(false);
+    expect(trackAccepts("main", "audio")).toBe(false);
+    expect(trackAccepts("audio", "audio")).toBe(true);
+  });
+
+  it("main → overlay with the magnet off: lands where put, leaves a gap behind", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 100, 150), mk("C", 250, 50)]);
+    const out = applyMove(p, "B", 40, false, OV);
+    expect(where(out, "B")).toEqual([OV, 40, 190]);
+    expect(where(out, "A")).toEqual([MAIN, 0, 100]);
+    expect(where(out, "C")).toEqual([MAIN, 250, 300]); // nothing closed up
+    ok(out);
+  });
+
+  it("main → overlay with the magnet on: the main track closes the gap it leaves", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 100, 150), mk("C", 250, 50)]);
+    const out = applyMove(p, "B", 40, true, OV);
+    expect(where(out, "B")).toEqual([OV, 40, 190]);
+    expect(where(out, "C")).toEqual([MAIN, 100, 150]); // pulled left by B's length
+    expect(where(out, "A")).toEqual([MAIN, 0, 100]);
+    ok(out);
+  });
+
+  it("overlay → main with the magnet on: dropped between two clips, which make room for it", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 100, 150), mk("O", 300, 120, OV)]);
+    const out = applyMove(p, "O", 90, true, MAIN); // O's middle (150) is between A's (50) and B's (175)
+    expect(where(out, "O")).toEqual([MAIN, 100, 220]);
+    expect(where(out, "B")).toEqual([MAIN, 220, 370]); // pushed by O's length
+    expect(where(out, "A")).toEqual([MAIN, 0, 100]);
+    ok(out);
+  });
+
+  it("overlay → main with the magnet on: into a big enough gap without pushing anything", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 300, 100), mk("O", 500, 120, OV)]);
+    const out = applyMove(p, "O", 110, true, MAIN);
+    expect(where(out, "O")).toEqual([MAIN, 100, 220]);
+    expect(where(out, "B")).toEqual([MAIN, 300, 400]); // untouched
+    ok(out);
+  });
+
+  it("overlay → main with the magnet off: free, the nearest gap that fits", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 300, 100), mk("O", 500, 120, OV)]);
+    const out = applyMove(p, "O", 130, false, MAIN);
+    expect(where(out, "O")).toEqual([MAIN, 130, 250]);
+    ok(out);
+  });
+
+  it("never overlaps what is already on the destination track", () => {
+    const p = proj([mk("B", 100, 150), mk("X", 100, 100, OV)]);
+    const out = applyMove(p, "B", 150, false, OV); // X occupies 100–200; B (150 long) fits only after it
+    expect(where(out, "B")).toEqual([OV, 200, 350]);
+    ok(out);
+  });
+
+  it("a track that cannot hold the clip is ignored: the clip moves along its own track as usual", () => {
+    const p = createSampleProject(1); // clip-audio on the audio track; the picture tracks cannot hold sound
+    const out = applyMove(p, "clip-audio", 100, true, MAIN);
+    expect(where(out, "clip-audio")).toEqual(["track-audio-1", 100, 702]);
+    const pic = proj([mk("A", 0, 100)]);
+    expect(where(applyMove(pic, "A", 150, true, "track-audio-1"), "A")[0]).toBe(MAIN);
+    ok(out);
+  });
+
+  it("an unknown track, or the clip's own track, behaves like a plain move", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 100, 150)]);
+    expect(applyMove(p, "A", 140, true, "nope")).toEqual(applyMove(p, "A", 140, true));
+    expect(applyMove(p, "A", 140, true, MAIN)).toEqual(applyMove(p, "A", 140, true));
+  });
+
+  it("moveTarget reports the destination track, and the drag and the command agree", () => {
+    const p = proj([mk("A", 0, 100), mk("B", 100, 150), mk("O", 300, 120, OV)]);
+    for (const [id, desired, ripple, to] of [
+      ["O", 90, true, MAIN],
+      ["B", 40, true, OV],
+      ["O", 400, false, MAIN],
+    ] as const) {
+      const t = moveTarget(p, id, desired, ripple, to)!;
+      expect(t.trackId).toBe(to);
+      const c = applyMove(p, id, desired, ripple, to).clips.find((x) => x.id === id)!;
+      expect([c.trackId, c.start]).toEqual([t.trackId, t.start]);
+    }
+    expect(moveTarget(p, "O", 90, true, MAIN)!.indicator).toBe(100); // the gap between A and B
   });
 });

@@ -3,13 +3,14 @@ import { useRef, useState, type PointerEvent } from "react";
 import { usePlayback } from "../engine/playback";
 import { timecode } from "../model/time";
 import { IconFit } from "../ui/icons";
+import { LevelMeter } from "./LevelMeter";
 import { Stage } from "./Stage";
 
 export { Stage } from "./Stage";
 
 /* ───────────── player ───────────── */
 export function PlayerPanel() {
-  const { frame, playing, toggle, seek, fps, totalFrames, levels } = usePlayback();
+  const { frame, playing, toggle, seek, fps, totalFrames } = usePlayback();
   const [original, setOriginal] = useState(true);
   const scrubRef = useRef<HTMLDivElement>(null);
   const pct = totalFrames > 0 ? (frame / totalFrames) * 100 : 0;
@@ -20,8 +21,6 @@ export function PlayerPanel() {
     const r = el.getBoundingClientRect();
     seek(((e.clientX - r.left) / r.width) * totalFrames);
   };
-  // The real level meter: read from the sound engine's analysers while playing (flat when there is no sound).
-  const [l1, l2] = playing ? levels() : [0, 0];
 
   return (
     <section className="ve-panel ve-player" aria-label="Player">
@@ -55,13 +54,7 @@ export function PlayerPanel() {
       <div className="ve-ctrl">
         <span className="ve-time now">{timecode(frame, fps)}</span>
         <span className="ve-time total">{timecode(totalFrames, fps)}</span>
-        <span className="ve-meter" aria-hidden="true">
-          {[l1, l2].map((l, i) => (
-            <i key={i}>
-              <b style={{ height: `${100 - l}%` }} />
-            </i>
-          ))}
-        </span>
+        <LevelMeter />
 
         <button className="ve-play" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
           {playing ? (

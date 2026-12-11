@@ -262,10 +262,15 @@ export const trimClip = (clipId: Id, edge: TrimEdge, delta: number, ripple: bool
 
 /**
  * Move a clip along its track to where it was dropped (`desiredStart`): free (nearest gap that fits) or, on the main
- * track with the magnet on (`ripple`), a re-order. See `model/move.ts`.
+ * track with the magnet on (`ripple`), a re-order; `toTrackId` = dropped onto another track. See `model/move.ts`.
  */
-export const moveClip = (clipId: Id, desiredStart: Frame, ripple: boolean): Command => ({
+export const moveClip = (
+  clipId: Id,
+  desiredStart: Frame,
+  ripple: boolean,
+  toTrackId?: Id,
+): Command => ({
   type: "clip.move",
   label: "Move",
-  apply: (p) => applyMove(p, clipId, desiredStart, ripple),
+  apply: (p) => applyMove(p, clipId, desiredStart, ripple, toTrackId),
 });

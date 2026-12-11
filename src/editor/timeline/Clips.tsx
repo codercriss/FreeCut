@@ -85,7 +85,7 @@ interface ClipBox {
  * While a trim grip is being dragged, the clip (only this clip) is drawn as it WILL be: the box, the length chip and
  * the filmstrip all follow the finger. The project itself changes once, on release.
  */
-function useTrimPreview(clip: Clip, box: Pick<ClipBox, "left" | "width" | "pxPerFrame">) {
+function useTrimPreview(clip: Clip, box: Pick<ClipBox, "left" | "width" | "top" | "pxPerFrame">) {
   const pv = useStore(trimPreviewStore, (s) => (s.id === clip.id ? s : null));
   const mv = useStore(movePreviewStore, (s) => (s.id === clip.id ? s : null));
   if (mv && box.pxPerFrame) {
@@ -94,15 +94,18 @@ function useTrimPreview(clip: Clip, box: Pick<ClipBox, "left" | "width" | "pxPer
       clip,
       left: box.left + (mv.start - clip.start) * box.pxPerFrame,
       width: box.width,
+      top: mv.top ?? box.top, // and, if dragged to another track, in that track's row
       moving: true,
     };
   }
-  if (!pv || !box.pxPerFrame) return { clip, left: box.left, width: box.width, moving: false };
+  if (!pv || !box.pxPerFrame)
+    return { clip, left: box.left, width: box.width, top: box.top, moving: false };
   const t = trimmedClip(clip, pv.edge, pv.d, pv.rip, pv.still);
   return {
     clip: { ...clip, ...t },
     left: box.left + (t.start - clip.start) * box.pxPerFrame,
     width: box.width + (t.duration - clip.duration) * box.pxPerFrame,
+    top: box.top,
     moving: false,
   };
 }
@@ -121,16 +124,17 @@ export function VideoClip({
   fps,
   left: storedLeft,
   width: storedWidth,
-  top,
+  top: storedTop,
   height,
   pxPerFrame,
   moveHandlers,
   selected,
   onToggle,
 }: VideoClipProps) {
-  const { clip, left, width, moving } = useTrimPreview(stored, {
+  const { clip, left, width, top, moving } = useTrimPreview(stored, {
     left: storedLeft,
     width: storedWidth,
+    top: storedTop,
     pxPerFrame,
   });
   const scene = asset.source.type === "generated" ? asset.source.thumb || asset.source.scene : null;
@@ -220,16 +224,17 @@ export function AudioClip({
   fps,
   left: storedLeft,
   width: storedWidth,
-  top,
+  top: storedTop,
   height,
   pxPerFrame,
   moveHandlers,
   selected,
   onToggle,
 }: AudioClipProps) {
-  const { clip, left, width, moving } = useTrimPreview(stored, {
+  const { clip, left, width, top, moving } = useTrimPreview(stored, {
     left: storedLeft,
     width: storedWidth,
+    top: storedTop,
     pxPerFrame,
   });
   return (

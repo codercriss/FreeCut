@@ -23,7 +23,7 @@ interface ClipsProps {
 export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }: ClipsProps) {
   const byId = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets]);
   const rowOf = useMemo(() => new Map(rows.map((r) => [r.track.id, r])), [rows]);
-  const { bind, guardClick } = useMoveController(scale.framesToWidth(1));
+  const { bind, guardClick } = useMoveController(scale.framesToWidth(1), rows);
   const marker = useStore(movePreviewStore, (s) => s);
   const markerRow =
     marker.indicator !== null && marker.trackId ? rowOf.get(marker.trackId) : undefined;

@@ -1,4 +1,4 @@
-import type { Clip, Frame, Id, Project } from "./types";
+import type { AssetKind, Clip, Frame, Id, Project, TrackKind } from "./types";
 
 /**
  * Moving a clip along its track (cross-track dragging comes later).
@@ -16,6 +16,8 @@ import type { Clip, Frame, Id, Project } from "./types";
  */
 export interface MoveTarget {
   mode: "free" | "reorder";
+  /** The track the clip will be on after the move (its own track unless it was dragged to another). */
+  trackId: Id;
   /** Where the clip will start once the move is applied. */
   start: Frame;
   /** Where to DRAW it while it is being dragged (free: where it will land; reorder: follows the finger). */
@@ -26,6 +28,11 @@ export interface MoveTarget {
   noop: boolean;
   /** Reorder only: how many OTHER clips (in order) come before it after the move; -1 for a free move. */
   index: number;
+}
+
+/** Which tracks can hold which assets: pictures (video, photos) on the main and overlay tracks, sound on audio tracks. */
+export function trackAccepts(track: TrackKind, asset: AssetKind): boolean {
+  return track === "audio" ? asset === "audio" : asset === "video" || asset === "image";
 }
 
 const end = (c: Clip) => c.start + c.duration;
@@ -58,11 +65,48 @@ export function moveTarget(
   clipId: Id,
   desiredStart: number,
   ripple: boolean,
+  toTrackId?: Id,
 ): MoveTarget | null {
   const clip = p.clips.find((c) => c.id === clipId);
   const track = clip && p.tracks.find((t) => t.id === clip.trackId);
   if (!clip || !track || !Number.isFinite(desiredStart)) return null;
   const desired = Math.max(0, Math.round(desiredStart));
+
+  // dragged onto another track? Only if that track can hold this kind of clip; otherwise it stays where it is
+  const asset = p.assets.find((a) => a.id === clip.assetId);
+  const dest =
+    toTrackId && toTrackId !== track.id ? p.tracks.find((t) => t.id === toTrackId) : undefined;
+  if (dest && asset && trackAccepts(dest.kind, asset.kind)) {
+    const there = p.clips.filter((c) => c.trackId === dest.id).sort(byStart);
+    if (!(ripple && dest.kind === "main")) {
+      const start = nearestFit(there, clip.duration, desired);
+      return {
+        mode: "free",
+        trackId: dest.id,
+        start,
+        shown: start,
+        indicator: null,
+        noop: false,
+        index: -1,
+      };
+    }
+    // into the main track with the magnet on: dropped between its clips, which make room
+    const middle = desired + clip.duration / 2;
+    const k = there.filter((o) => o.start + o.duration / 2 < middle).length;
+    const start = k === 0 ? 0 : end(there[k - 1]);
+    const indicator =
+      k < there.length ? there[k].start : there.length ? end(there[there.length - 1]) : 0;
+    return {
+      mode: "reorder",
+      trackId: dest.id,
+      start,
+      shown: desired,
+      indicator,
+      noop: false,
+      index: k,
+    };
+  }
+
   const others = p.clips
     .filter((c) => c.trackId === clip.trackId && c.id !== clip.id)
     .sort(byStart);
@@ -71,6 +115,7 @@ export function moveTarget(
     const start = nearestFit(others, clip.duration, desired);
     return {
       mode: "free",
+      trackId: track.id,
       start,
       shown: start,
       indicator: null,
@@ -88,6 +133,7 @@ export function moveTarget(
   if (k === was)
     return {
       mode: "reorder",
+      trackId: track.id,
       start: clip.start,
       shown: desired,
       indicator: null,
@@ -100,14 +146,50 @@ export function moveTarget(
     o.start >= end(clip) ? { ...o, start: o.start - clip.duration } : o,
   );
   const start = k === 0 ? 0 : end(closed[k - 1]);
-  return { mode: "reorder", start, shown: desired, indicator, noop: false, index: k };
+  return {
+    mode: "reorder",
+    trackId: track.id,
+    start,
+    shown: desired,
+    indicator,
+    noop: false,
+    index: k,
+  };
 }
 
-/** Move a clip; `desiredStart` is where the person put it, the result is where it can legally go. */
-export function applyMove(p: Project, clipId: Id, desiredStart: number, ripple: boolean): Project {
-  const t = moveTarget(p, clipId, desiredStart, ripple);
+/**
+ * Move a clip; `desiredStart` is where the person put it, the result is where it can legally go. `toTrackId` = the
+ * track it was dropped on (ignored if that track cannot hold this kind of clip). Leaving the main track with the
+ * magnet on closes the gap behind it; arriving on the main track with the magnet on makes room for it.
+ */
+export function applyMove(
+  p: Project,
+  clipId: Id,
+  desiredStart: number,
+  ripple: boolean,
+  toTrackId?: Id,
+): Project {
+  const t = moveTarget(p, clipId, desiredStart, ripple, toTrackId);
   if (!t || t.noop) return p;
   const clip = p.clips.find((c) => c.id === clipId) as Clip;
+  if (t.trackId !== clip.trackId) {
+    const from = p.tracks.find((tr) => tr.id === clip.trackId);
+    const closeBehind = ripple && from?.kind === "main";
+    const there = p.clips.filter((c) => c.trackId === t.trackId).sort(byStart);
+    const first = t.mode === "reorder" ? there[t.index] : undefined;
+    const push = first ? Math.max(0, t.start + clip.duration - first.start) : 0;
+    const after = new Set(t.mode === "reorder" ? there.slice(t.index).map((c) => c.id) : []);
+    return {
+      ...p,
+      clips: p.clips.map((c) => {
+        if (c.id === clipId) return { ...c, trackId: t.trackId, start: t.start };
+        if (closeBehind && c.trackId === clip.trackId && c.start >= end(clip))
+          return { ...c, start: c.start - clip.duration };
+        if (after.has(c.id)) return { ...c, start: c.start + push };
+        return c;
+      }),
+    };
+  }
   if (t.mode === "free") {
     return { ...p, clips: p.clips.map((c) => (c.id === clipId ? { ...c, start: t.start } : c)) };
   }

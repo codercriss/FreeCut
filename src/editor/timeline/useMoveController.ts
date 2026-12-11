@@ -7,6 +7,7 @@ import { moveClip } from "../../store/commands";
 import { editorStore, setSelection } from "../../store/editorStore";
 import { prefsStore } from "../../store/prefsStore";
 import { useProjectStore } from "../../store/ProjectContext";
+import { DESKTOP_METRICS, type TrackRow } from "./geometry";
 import { MOVE_IDLE, movePreviewStore } from "./movePreview";
 
 /** A finger must rest this long on a clip before a drag moves it (until then a swipe scrolls the timeline). */
@@ -26,6 +27,8 @@ interface Drag {
   armed: boolean; // mouse: from the start; touch: after the long press
   moved: boolean;
   desired: number;
+  /** The track the pointer is over (vertically), once the clip has been dragged up or down. */
+  overTrack: Id | null;
   startFrame: number;
   ripple: boolean;
   project: Project;
@@ -43,7 +46,7 @@ interface Drag {
  *  - While dragging only a preview changes; lifting commits ONE `moveClip` (one undo step); playback is paused.
  *  - A real drag swallows the click that follows it, so it does not also toggle the selection.
  */
-export function useMoveController(pxPerFrame: number | undefined) {
+export function useMoveController(pxPerFrame: number | undefined, rows: TrackRow[] = []) {
   const store = useProjectStore();
   const controls = useControls();
   const g = useRef<Drag | null>(null);
@@ -61,11 +64,52 @@ export function useMoveController(pxPerFrame: number | undefined) {
 
   useEffect(() => end, [end]); // if the timeline goes away mid-drag
 
+  /**
+   * The rows a clip can be dragged between. The phone hides an overlay track until it holds something; such a track
+   * counts as a row just above the top one, so dragging up into that space sends the clip there (the row appears for
+   * real once it holds a clip).
+   */
+  const layoutFor = (project: Project): TrackRow[] => {
+    if (rows.length === 0) return rows;
+    const hidden = project.tracks.filter(
+      (t) => t.kind === "overlay" && !rows.some((r) => r.track.id === t.id),
+    );
+    if (hidden.length === 0) return rows;
+    const m = DESKTOP_METRICS.rows.overlay;
+    let y = rows[0].top;
+    const extra = [...hidden].reverse().map((track) => {
+      y -= m.height;
+      return {
+        track,
+        top: y,
+        height: m.height,
+        clipTop: y + m.clipInsetTop,
+        clipHeight: m.clipHeight,
+      };
+    });
+    return [...extra.reverse(), ...rows];
+  };
+
+  /** The row whose band the dragged clip's middle is in; above / below every row = the nearest one. */
+  const rowAt = (all: TrackRow[], y: number): TrackRow | undefined => {
+    if (all.length === 0) return undefined;
+    return (
+      all.find((r) => y >= r.top && y < r.top + r.height) ??
+      (y < all[0].top ? all[0] : all[all.length - 1])
+    );
+  };
+
   const show = (d: Drag) => {
-    const t = moveTarget(d.project, d.id, d.desired, d.ripple);
+    const t = moveTarget(d.project, d.id, d.desired, d.ripple, d.overTrack ?? undefined);
     if (!t) return;
-    const trackId = d.project.clips.find((c) => c.id === d.id)?.trackId ?? null;
-    movePreviewStore.setState({ id: d.id, start: t.shown, indicator: t.indicator, trackId });
+    const row = layoutFor(d.project).find((r) => r.track.id === t.trackId);
+    movePreviewStore.setState({
+      id: d.id,
+      start: t.shown,
+      indicator: t.indicator,
+      trackId: t.trackId,
+      top: row ? row.clipTop : null,
+    });
   };
 
   const arm = (d: Drag) => {
@@ -109,6 +153,7 @@ export function useMoveController(pxPerFrame: number | undefined) {
         armed: !touch,
         moved: false,
         desired: clip.start,
+        overTrack: null,
         startFrame: clip.start,
         ripple: prefsStore.getState().magnet,
         project,
@@ -136,7 +181,7 @@ export function useMoveController(pxPerFrame: number | undefined) {
         return;
       }
       if (!d.moved) {
-        if (!d.touch && Math.abs(dx) < MOUSE_SLOP) return;
+        if (!d.touch && Math.hypot(dx, dy) < MOUSE_SLOP) return;
         d.moved = true;
         if (!d.touch) {
           if (!editorStore.getState().selectedClipIds.includes(d.id)) setSelection([d.id]);
@@ -144,18 +189,26 @@ export function useMoveController(pxPerFrame: number | undefined) {
         }
       }
       d.desired = Math.max(0, d.startFrame + Math.round(dx / pxPerFrame));
+      // which track is the clip over? its own row's middle, moved by how far the pointer has gone up or down
+      const all = layoutFor(d.project);
+      const own = all.find(
+        (r) => r.track.id === d.project.clips.find((c) => c.id === d.id)?.trackId,
+      );
+      d.overTrack = own
+        ? (rowAt(all, own.clipTop + own.clipHeight / 2 + dy)?.track.id ?? null)
+        : null;
       show(d);
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       const d = g.current;
       if (!d || d.pointerId !== e.pointerId) return;
       const commit = d.armed && d.moved;
-      const { id, desired, ripple } = d;
+      const { id, desired, ripple, overTrack } = d;
       end();
       if (commit) {
         swallow.current = true;
         window.setTimeout(() => (swallow.current = false), 0); // only the click that follows this very release
-        store.execute(moveClip(id, desired, ripple));
+        store.execute(moveClip(id, desired, ripple, overTrack ?? undefined));
       }
     },
     onPointerCancel: () => end(),

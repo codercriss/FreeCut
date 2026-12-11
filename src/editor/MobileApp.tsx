@@ -19,6 +19,7 @@ import { saveStatusStore } from "../storage/autosave";
 import { useStore } from "../store/createStore";
 import { useProject, useUndoRedo } from "../store/ProjectContext";
 import { SceneDefs } from "./footage/scenes";
+import { LevelMeter } from "./LevelMeter";
 import { MEDIA_TABS, MediaPanel, type MediaTabId } from "./MediaPanel";
 import { Stage } from "./PlayerPanel";
 import { PropertiesPanel } from "./PropertiesPanel";
@@ -79,6 +80,7 @@ function MobilePlayer() {
           )}
         </button>
         <div className="ve-mob-ctrl-right">
+          <LevelMeter className="ve-mob-meter" />
           <button aria-label="Undo" disabled={!canUndo} onClick={undo}>
             <Undo2 size={18} strokeWidth={1.8} />
           </button>

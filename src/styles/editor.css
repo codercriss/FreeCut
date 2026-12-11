@@ -2397,3 +2397,13 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
+
+/* The sound-level meter in the phone's player bar, just before Undo: a little larger than on desktop. */
+.ve-mob-ctrl-right .ve-mob-meter {
+  margin: 0 10px 0 0;
+  height: 18px;
+  gap: 3px;
+}
+.ve-mob-ctrl-right .ve-mob-meter i {
+  width: 4px;
+}

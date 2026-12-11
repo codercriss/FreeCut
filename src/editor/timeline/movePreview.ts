@@ -11,9 +11,17 @@ export interface MovePreview {
   start: Frame;
   /** Reorder only: the frame of the gap it would be dropped into (for a marker line), else null. */
   indicator: Frame | null;
-  /** The track the marker line belongs on. */
+  /** The track the clip is being dragged to (= where the marker line goes). */
   trackId: Id | null;
+  /** Where to draw the clip vertically (the top of the destination row's clip area), or null = where it is. */
+  top: number | null;
 }
 
-export const MOVE_IDLE: MovePreview = { id: null, start: 0, indicator: null, trackId: null };
+export const MOVE_IDLE: MovePreview = {
+  id: null,
+  start: 0,
+  indicator: null,
+  trackId: null,
+  top: null,
+};
 export const movePreviewStore = createStore<MovePreview>(MOVE_IDLE);

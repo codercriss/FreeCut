@@ -210,15 +210,15 @@ test("trim: drag the grips of a real clip — the length changes, the footage sh
 });
 
 /** Drag a whole clip with the mouse by `dx` pixels (positive = right), pressing it in the middle. */
-async function dragClip(page: Page, clip: Locator, dx: number) {
+async function dragClip(page: Page, clip: Locator, dx: number, dy = 0) {
   await clip.scrollIntoViewIfNeeded();
   const b = (await clip.boundingBox())!;
   const x = b.x + b.width / 2;
   const y = b.y + b.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + dx / 2, y, { steps: 6 });
-  await page.mouse.move(x + dx, y, { steps: 6 });
+  await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 6 });
+  await page.mouse.move(x + dx, y + dy, { steps: 6 });
   await page.mouse.up();
 }
 
@@ -266,6 +266,38 @@ test("move: drag a real clip — re-order on the main track (magnet on), free mo
   await expect.poll(() => total(page)).toBeGreaterThan(all);
   await undo.click();
   await expect.poll(() => total(page)).toBe(all);
+});
+
+test("move: drag a picture clip UP onto the overlay track, then undo", async ({
+  page,
+  isMobile,
+}) => {
+  await openLibrary(page, !!isMobile);
+  await importFiles(page, [VIDEO]);
+  await expect(toast(page)).toContainText("Added 1 file");
+  const add = page.getByRole("button", { name: "Add clip.webm to timeline" });
+  await add.click();
+  await add.click(); // A and B on the main track, end to end
+  if (isMobile) await page.getByRole("button", { name: "Done" }).click();
+  await pause(page);
+  const all = await total(page);
+  const clips = page.locator(".ve-vclip");
+  await expect(clips).toHaveCount(3);
+  const idA = (await clips.nth(1).getAttribute("data-clip-id"))!;
+  const idB = (await clips.nth(2).getAttribute("data-clip-id"))!;
+  const a = page.locator(`[data-clip-id="${idA}"]`);
+  const b = page.locator(`[data-clip-id="${idB}"]`);
+  const topOf = (l: Locator) => l.evaluate((el) => (el as HTMLElement).getBoundingClientRect().top);
+  await seekToFrame(page, !!isMobile, 1678 + 120, all);
+  const sameRow = async () => Math.abs((await topOf(a)) - (await topOf(b))) < 2;
+  expect(await sameRow()).toBe(true); // both on the main track
+
+  // drag B straight up, one row: it goes to the overlay track (on the phone that row appears once it holds a clip)
+  await dragClip(page, b, 0, -60);
+  await expect.poll(async () => (await topOf(b)) < (await topOf(a)) - 20).toBe(true); // B is now ABOVE A
+  await page.getByRole("button", { name: "Undo" }).first().click();
+  await expect.poll(sameRow).toBe(true);
+  expect(await total(page)).toBe(all);
 });
 
 test("phone: the toast sits low over the open media sheet, and above the tool strip once the sheet is closed", async ({

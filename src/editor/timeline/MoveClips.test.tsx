@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addClipFromAsset } from "../../store/commands";
+import { addClipFromAsset, moveClip } from "../../store/commands";
 import { editorStore, setSelection } from "../../store/editorStore";
 import { prefsStore } from "../../store/prefsStore";
 import { makeHarness } from "../../test/harness";
@@ -153,5 +153,73 @@ describe.each([
     act(() => void vi.advanceTimersByTime(500)); // the timer must have been cancelled: nothing gets picked up late
     expect(store.getProject()).toBe(before);
     expect(movePreviewStore.getState().id).toBeNull();
+  });
+});
+
+const OV = "track-overlay-1";
+const trackOf = (store: ReturnType<typeof makeHarness>["store"], id: string) =>
+  store.getProject().clips.find((c) => c.id === id)!.trackId;
+const top = (e: HTMLElement) => parseFloat(e.style.top);
+
+describe.each([
+  ["desktop", <Timeline key="d" />],
+  ["phone", <MobileTimeline key="m" onAdd={() => {}} />],
+])("%s timeline — dragging between tracks", (_name, ui) => {
+  it("dragging a picture clip up onto the overlay track draws it in that row, and drops it there (one undo step)", () => {
+    const { store, wrap } = makeHarness();
+    const { container } = render(wrap(ui));
+    const main = el(container, "clip-main");
+    const mainTop = top(main); // the overlay row is the one above: 55 px higher
+    fireEvent.pointerDown(main, { ...mouse, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(main, { ...mouse, clientX: 300, clientY: 300 - 60 });
+    expect(top(el(container, "clip-main"))).toBe(mainTop - 55); // drawn in the overlay row while dragging
+    expect(trackOf(store, "clip-main")).toBe("track-main"); // the project has not changed yet
+    fireEvent.pointerUp(main, { ...mouse, clientX: 300, clientY: 240 });
+    expect(trackOf(store, "clip-main")).toBe(OV);
+    store.undo();
+    expect(trackOf(store, "clip-main")).toBe("track-main");
+  });
+
+  it("a track that cannot hold the clip refuses it: sound cannot go on a picture track", () => {
+    const { store, wrap } = makeHarness();
+    const { container } = render(wrap(ui));
+    const audio = el(container, "clip-audio");
+    const audioTop = top(audio);
+    fireEvent.pointerDown(audio, { ...mouse, clientX: 300, clientY: 400 });
+    fireEvent.pointerMove(audio, { ...mouse, clientX: 300, clientY: 400 - 70 }); // over the main row
+    expect(top(el(container, "clip-audio"))).toBe(audioTop); // it stays in its own row
+    fireEvent.pointerUp(audio, { ...mouse, clientX: 300, clientY: 330 });
+    expect(trackOf(store, "clip-audio")).toBe("track-audio-1");
+  });
+
+  it("magnet on: a clip leaving the main track closes the gap it leaves", () => {
+    prefsStore.setState((p) => ({ ...p, magnet: true }));
+    const { store, wrap } = makeHarness();
+    store.execute(addClipFromAsset("asset-moraine", "clip-2")); // after clip-main, from 1678
+    const { container } = render(wrap(ui));
+    const main = el(container, "clip-main");
+    fireEvent.pointerDown(main, { ...mouse, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(main, { ...mouse, clientX: 300, clientY: 240 });
+    fireEvent.pointerUp(main, { ...mouse, clientX: 300, clientY: 240 });
+    expect(trackOf(store, "clip-main")).toBe(OV);
+    expect(startOf(store, "clip-2")).toBe(0); // pulled left by clip-main's length
+    store.undo();
+    expect(startOf(store, "clip-2")).toBe(1678);
+  });
+
+  it("magnet on: a clip arriving on the main track is dropped between its clips, with the marker on that track", () => {
+    prefsStore.setState((p) => ({ ...p, magnet: true }));
+    const { store, wrap } = makeHarness();
+    store.execute(moveClip("clip-main", 0, false, OV)); // the picture goes up to the overlay …
+    store.execute(addClipFromAsset("asset-moraine", "clip-2")); // … and another one is on the main track (0–1678)
+    const { container } = render(wrap(ui));
+    const up = el(container, "clip-main");
+    fireEvent.pointerDown(up, { ...mouse, clientX: 300, clientY: 200 });
+    fireEvent.pointerMove(up, { ...mouse, clientX: 300, clientY: 260 }); // down onto the main row
+    expect(container.querySelector(".ve-move-marker")).not.toBeNull();
+    fireEvent.pointerUp(up, { ...mouse, clientX: 300, clientY: 260 });
+    expect(trackOf(store, "clip-main")).toBe("track-main");
+    expect(startOf(store, "clip-main")).toBe(0);
+    expect(startOf(store, "clip-2")).toBe(1678); // made room
   });
 });

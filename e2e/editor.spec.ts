@@ -284,3 +284,20 @@ test("diagnostics: Menu shows a live playback panel, and hides it again", async 
   await menu.click();
   await expect(panel).toHaveCount(0);
 });
+
+test("player bar: the sound-level meter is shown, and on the phone it sits just before Undo", async ({
+  page,
+  isMobile,
+}) => {
+  await openEditor(page, !!isMobile);
+  const meter = page.getByTestId("level-meter");
+  await expect(meter).toBeVisible();
+  await expect(meter.locator("i")).toHaveCount(2);
+  if (!isMobile) return;
+  const m = (await meter.boundingBox())!;
+  const u = (await page.getByRole("button", { name: "Undo" }).first().boundingBox())!;
+  const play = (await page.getByRole("button", { name: "Play", exact: true }).boundingBox())!;
+  expect(m.x + m.width).toBeLessThanOrEqual(u.x + 1); // before Undo ...
+  expect(u.x - (m.x + m.width)).toBeLessThan(24); // ... right next to it (nothing in between)
+  expect(m.x).toBeGreaterThan(play.x + play.width); // and to the right of the Play button
+});
