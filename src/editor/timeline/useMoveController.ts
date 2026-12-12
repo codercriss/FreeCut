@@ -9,6 +9,7 @@ import { prefsStore } from "../../store/prefsStore";
 import { useProjectStore } from "../../store/ProjectContext";
 import { DESKTOP_METRICS, type TrackRow } from "./geometry";
 import { MOVE_IDLE, movePreviewStore } from "./movePreview";
+import { makeSnapper, showSnap, type Snapper } from "./snapping";
 
 /** A finger must rest this long on a clip before a drag moves it (until then a swipe scrolls the timeline). */
 export const LONG_PRESS_MS = 380;
@@ -32,6 +33,8 @@ interface Drag {
   startFrame: number;
   ripple: boolean;
   project: Project;
+  /** Auto snapping for this drag (does nothing when the toggle is off). */
+  snap: Snapper;
   timer: number | undefined;
   unblock: (() => void) | undefined;
 }
@@ -60,6 +63,7 @@ export function useMoveController(pxPerFrame: number | undefined, rows: TrackRow
     }
     g.current = null;
     movePreviewStore.setState(MOVE_IDLE);
+    showSnap(null, false);
   }, []);
 
   useEffect(() => end, [end]); // if the timeline goes away mid-drag
@@ -100,8 +104,25 @@ export function useMoveController(pxPerFrame: number | undefined, rows: TrackRow
   };
 
   const show = (d: Drag) => {
-    const t = moveTarget(d.project, d.id, d.desired, d.ripple, d.overTrack ?? undefined);
+    let t = moveTarget(d.project, d.id, d.desired, d.ripple, d.overTrack ?? undefined);
     if (!t) return;
+    // Auto snapping: only where the position is free (a re-order on the magnet main track has fixed slots). Either end
+    // of the clip may catch on the playhead, frame 0 or another clip's edge — but only if it can really land there.
+    let snappedTo: number | null = null;
+    const clip = d.project.clips.find((c) => c.id === d.id);
+    if (t.mode === "free" && clip) {
+      const r = d.snap([d.desired, d.desired + clip.duration]);
+      if (r.point !== null) {
+        const wanted = Math.max(0, d.desired + r.delta);
+        const t2 = moveTarget(d.project, d.id, wanted, d.ripple, d.overTrack ?? undefined);
+        if (t2 && t2.mode === "free" && t2.start === wanted) {
+          t = t2;
+          d.desired = wanted;
+          snappedTo = r.point;
+        }
+      }
+    }
+    showSnap(snappedTo, d.touch);
     const row = layoutFor(d.project).find((r) => r.track.id === t.trackId);
     movePreviewStore.setState({
       id: d.id,
@@ -157,6 +178,7 @@ export function useMoveController(pxPerFrame: number | undefined, rows: TrackRow
         startFrame: clip.start,
         ripple: prefsStore.getState().magnet,
         project,
+        snap: makeSnapper(project, new Set([clip.id]), controls.liveFrame(), pxPerFrame),
         timer: undefined,
         unblock: undefined,
       };

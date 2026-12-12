@@ -61,6 +61,10 @@ describe("timeline toggles say what they did", () => {
     );
     fireEvent.click(screen.getByTitle("Auto snapping")); // was on → off
     expect(screen.getByTestId("flash").textContent).toBe("Auto snapping off");
+    fireEvent.click(screen.getByTitle("Auto snapping")); // → on
+    expect(screen.getByTestId("flash").textContent).toBe(
+      "Auto snapping on: dragged edges catch on the playhead and other clips",
+    );
     fireEvent.click(screen.getByTitle("Linkage"));
     expect(screen.getByTestId("flash").textContent).toBe("Linkage on");
     fireEvent.click(screen.getByTitle("Preview axis"));

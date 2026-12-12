@@ -6,6 +6,7 @@ import type { Clip } from "../../model/types";
 import { trimClip } from "../../store/commands";
 import { prefsStore } from "../../store/prefsStore";
 import { useProjectStore } from "../../store/ProjectContext";
+import { makeSnapper, showSnap, type Snapper } from "./snapping";
 import { IDLE, trimPreviewStore } from "./trimPreview";
 
 interface Drag {
@@ -14,6 +15,8 @@ interface Drag {
   bounds: TrimBounds;
   ripple: boolean;
   d: number;
+  snap: Snapper;
+  touch: boolean;
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -28,8 +31,15 @@ export function TrimHandles({ clip, pxPerFrame }: { clip: Clip; pxPerFrame: numb
   const controls = useControls();
   const drag = useRef<Drag | null>(null);
 
-  const deltaOf = (e: PointerEvent, g: Drag) =>
-    clamp(Math.round((e.clientX - g.x0) / pxPerFrame), g.bounds.min, g.bounds.max);
+  /** Frames the edge has moved: where the pointer is, caught by a snap point if one is near, then limited to the rules. */
+  const deltaOf = (e: PointerEvent, g: Drag) => {
+    const raw = Math.round((e.clientX - g.x0) / pxPerFrame);
+    const edge = (g.edge === "end" ? clip.start + clip.duration : clip.start) + raw;
+    const snapped = g.snap([edge]);
+    const d = clamp(raw + snapped.delta, g.bounds.min, g.bounds.max);
+    showSnap(snapped.point !== null && d === raw + snapped.delta ? snapped.point : null, g.touch);
+    return d;
+  };
 
   const down = (edge: TrimEdge) => (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -45,9 +55,24 @@ export function TrimHandles({ clip, pxPerFrame }: { clip: Clip; pxPerFrame: numb
       /* not every environment supports capture */
     }
     controls.pause();
-    drag.current = { edge, x0: e.clientX, bounds, ripple, d: 0 };
     const track = project.tracks.find((t) => t.id === clip.trackId);
     const asset = project.assets.find((a) => a.id === clip.assetId);
+    drag.current = {
+      edge,
+      x0: e.clientX,
+      bounds,
+      ripple,
+      d: 0,
+      // a ripple trim moves everything after it, so only the playhead is worth snapping to
+      snap: makeSnapper(
+        project,
+        new Set([clip.id]),
+        controls.liveFrame(),
+        pxPerFrame,
+        ripple && track?.kind === "main",
+      ),
+      touch: e.pointerType !== "mouse",
+    };
     trimPreviewStore.setState({
       id: clip.id,
       edge,
@@ -72,6 +97,7 @@ export function TrimHandles({ clip, pxPerFrame }: { clip: Clip; pxPerFrame: numb
     drag.current = null;
     const d = deltaOf(e, g);
     trimPreviewStore.setState(IDLE);
+    showSnap(null, false);
     if (d !== 0) store.execute(trimClip(clip.id, g.edge, d, g.ripple));
   };
 
@@ -79,6 +105,7 @@ export function TrimHandles({ clip, pxPerFrame }: { clip: Clip; pxPerFrame: numb
     if (!drag.current) return;
     drag.current = null;
     trimPreviewStore.setState(IDLE);
+    showSnap(null, false);
   };
 
   const common = {

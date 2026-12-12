@@ -1,57 +1,60 @@
-# CHANGES — v1.7.0 → v1.8.0 (sound-level meter on the phone; drag clips between tracks)
+# CHANGES — v1.8.0 → v1.9.0 (Auto snapping works)
 
 ## Where things stand
 
-Move and re-order work on your phone — thank you. CI is still parked. Two things in this release:
+The sound-level meter on the phone and dragging between tracks both worked on your phone — thank you. CI is still
+parked. This release makes the **Auto snapping** toggle (the horseshoe magnet) real.
 
-## 1. Sound level on the phone
+## What it does
 
-The two-bar **sound-level meter** that desktop already had is now in the phone's player bar, **just before Undo**
-(Play in the middle, then meter, Undo, Redo, Fullscreen). It reads the real level of the sound while playing and
-rests flat when paused. Same component as on desktop, a little larger for the phone.
+When you **drag a clip** or **drag a clip's end** (trim), an edge that gets close to something **jumps exactly onto
+it**, and a thin **yellow line** shows where it caught. It catches on:
 
-## 2. Drag a clip to another track
+- the **playhead**,
+- the very **start** of the timeline (frame 0),
+- the **start and end of other clips** (on any track).
 
-Same gesture as moving (phone: **press and hold**, then drag; desktop: drag), now also **up or down**.
+Close means about 9 pixels on screen, so it feels the same however far you've zoomed. When you drag a whole clip,
+**both** of its ends can catch (whichever is nearer). On the phone you also get a **tiny tick** each time it catches a
+new spot (where the device allows).
 
-- **What goes where:** video and photos can go on the main track or the overlay track; sound only on audio tracks.
-  If you drag a clip to a track that can't hold it, it simply stays in its own row.
-- **Magnet off:** the clip lands where you drop it, in the nearest gap that fits (never overlapping).
-- **Magnet on:** a clip leaving the main track closes the gap behind it; a clip arriving on the main track is dropped
-  between its clips (they make room), with the blue marker line showing where.
-- **On the phone**, the empty overlay track is normally hidden. Drag a clip **upward** past the top track and it goes
-  to the overlay; the overlay row appears once it holds something.
-- Undo reverses the whole move in one step.
+**Turn it off** with the horseshoe icon — a message says "Auto snapping on/off". With it off, nothing snaps.
 
-**Important to know:** the player shows one picture at a time. While a clip is on the overlay track, **it covers the
-main clip's picture completely** (the sound of both still plays together). Real picture-in-picture (smaller, placed
-on top) is a later feature.
+## Where it does not apply
+
+- **Re-ordering on the main track with the magnet on** — the clips take fixed slots there, so there's nothing to catch.
+- **Trimming a main-track clip with the magnet on** only catches the **playhead** (everything after it moves, so other
+  clips' edges aren't useful targets).
+
+## Handy trick
+
+Put the playhead exactly where you want a cut or an end, select the clip, and drag its end grip close to the
+playhead: it lands exactly on it.
 
 ## Verification (run here)
 
-typecheck · lint · format · **648 unit tests in 54 files** (+22 new) · build — green. Chromium e2e: phone **29 passed**,
-desktop **29 passed** (3 skipped by design), including real mouse drags on both layouts (re-order, free move, **up
-onto the overlay track**, undo) and a check that the meter sits right before Undo on the phone. WebKit CI: parked.
+typecheck · lint · format · **677 unit tests in 56 files** (+29 new) · build — green. Chromium e2e: phone **30 passed**,
+desktop **30 passed** (3 skipped by design), including a real-mouse test that drops a clip end 4 px past the playhead
+and checks it lands **exactly on it** (and fails if snapping is switched off). WebKit CI: parked.
 
-## How to test on the iPhone (P23)
+## How to test on the iPhone (P24)
 
-1. **Meter:** look at the player bar — you should see the two small bars just left of Undo. Play a clip **with
-   sound**: the bars should move with the sound; paused, they sit flat.
-2. **Between tracks:** with a video clip on the timeline, **press and hold** it, then drag **upward**. The clip
-   should follow your finger above the top track; release — it moves to the overlay track (the timeline gains a
-   row). The picture on screen should now be that clip while the playhead is over it. Undo puts it back.
-3. Drag a **sound** clip upward — it should stay on the audio track (sound can't go on a picture track).
-4. Drag the overlay clip back **down** onto the main track, over the gap between two clips: a blue line shows where.
+1. Put the playhead somewhere inside a clip. Select the clip and drag its **right grip** until it is close to the
+   playhead: it should jump onto the playhead and show a yellow line (and tick).
+2. Do the same with the **left grip**.
+3. **Press and hold** a clip, drag it so its start is near another clip's end: it should catch with a line.
+4. Tap the **horseshoe**: the message says snapping is off; repeat step 1 — nothing should catch.
+5. **Tell me if it feels too sticky or too weak** — the catch distance is easy to change.
 
 ## Changed / new files
 
-- `src/editor/LevelMeter.tsx` **(new)** + `LevelMeter.test.tsx` **(new)**; `PlayerPanel.tsx`, `MobileApp.tsx`; `src/styles/editor.css`
-- `src/model/move.ts` *(trackAccepts, cross-track)* + `move.test.ts`; `src/store/commands.ts` *(moveClip takes a track)*
-- `src/editor/timeline/useMoveController.ts`, `movePreview.ts`, `Clips.tsx`, `TrackParts.tsx`, `MoveClips.test.tsx`
-- `e2e/editor.spec.ts`, `e2e/media.spec.ts`
+- `src/model/snap.ts` **(new)** + `snap.test.ts` **(new)**
+- `src/editor/timeline/snapping.ts` **(new)**, `Snapping.test.tsx` **(new)**; `TrimHandles.tsx`, `useMoveController.ts`,
+  `TrackParts.tsx`, `ToggleButtons.tsx`; `src/styles/editor.css`; `Flash.test.tsx`, `TrimHandles.test.tsx`, `MoveClips.test.tsx`
+- `e2e/media.spec.ts`
 - `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `Roadmap.md`, `package.json`, `package-lock.json`
 
 ## What's next (Phase 2)
 
-Multi-select, duplicate and copy/paste, then snapping to the playhead and clip edges. After that the roadmap turns
-to making an overlay clip a real overlay (size and position on screen).
+Multi-select, duplicate and copy/paste. After that, the linkage toggle (a video and its sound moving together), then
+making an overlay clip a real overlay (size and position on screen).

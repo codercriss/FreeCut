@@ -2407,3 +2407,14 @@
 .ve-mob-ctrl-right .ve-mob-meter i {
   width: 4px;
 }
+
+/* Auto snapping: a thin line where the dragged edge has caught (see editor/timeline/snapping.ts). */
+.ve-snap-line {
+  position: absolute;
+  z-index: 7;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffd23f;
+  box-shadow: 0 0 6px rgba(255, 210, 63, 0.75);
+  pointer-events: none;
+}

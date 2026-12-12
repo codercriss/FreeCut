@@ -300,6 +300,31 @@ test("move: drag a picture clip UP onto the overlay track, then undo", async ({
   expect(await total(page)).toBe(all);
 });
 
+test("snapping: a trimmed end catches exactly on the playhead (a few pixels short of it, it still lands on it)", async ({
+  page,
+  isMobile,
+}) => {
+  await openLibrary(page, !!isMobile);
+  await importFiles(page, [fx("clip8.webm")]); // 480 frames
+  await expect(toast(page)).toContainText("Added 1 file");
+  await page.getByRole("button", { name: "Add clip8.webm to timeline" }).click(); // 1678–2158, selected
+  if (isMobile) await page.getByRole("button", { name: "Done" }).click();
+  await pause(page);
+  await seekToFrame(page, !!isMobile, 1678 + 240, 1678 + 480);
+  await expect.poll(async () => toFrame(await nowTimecode(page))).toBeGreaterThan(1678 + 200);
+  const at = toFrame(await nowTimecode(page)); // where the playhead really is
+
+  const grip = page.locator('[data-trim="end"]');
+  await grip.scrollIntoViewIfNeeded(); // scroll FIRST, then measure everything in the same view
+  const clipBox = (await page.locator('.ve-vclip[aria-selected="true"]').boundingBox())!;
+  const gb = (await grip.boundingBox())!;
+  const playheadX = clipBox.x + ((at - 1678) / 480) * clipBox.width;
+  const edgeX = gb.x + gb.width; // the clip's end edge is the grip's outer side
+  // drop the END 4 px beyond the playhead — without snapping that is ~10 frames too long
+  await dragGrip(page, "end", playheadX + 4 - edgeX);
+  await expect.poll(() => total(page)).toBe(at);
+});
+
 test("phone: the toast sits low over the open media sheet, and above the tool strip once the sheet is closed", async ({
   page,
   isMobile,

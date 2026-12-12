@@ -10,7 +10,7 @@ import { IDLE, trimPreviewStore } from "./trimPreview";
 
 beforeEach(() => {
   setSelection(["clip-main"]);
-  prefsStore.setState({ magnet: false, snap: true, link: false, axis: false });
+  prefsStore.setState({ magnet: false, snap: false, link: false, axis: false }); // snapping has its own tests
   trimPreviewStore.setState(IDLE);
 });
 

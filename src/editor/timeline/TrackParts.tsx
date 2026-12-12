@@ -6,6 +6,7 @@ import { useProjectStore } from "../../store/ProjectContext";
 import { IconAudioTrack, IconCover } from "../../ui/icons";
 import { AudioClip, VideoClip } from "./Clips";
 import { movePreviewStore } from "./movePreview";
+import { snapStore } from "./snapping";
 import { useMoveController } from "./useMoveController";
 import { useStore } from "../../store/createStore";
 import type { TimeScale, TrackRow } from "./geometry";
@@ -27,8 +28,21 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
   const marker = useStore(movePreviewStore, (s) => s);
   const markerRow =
     marker.indicator !== null && marker.trackId ? rowOf.get(marker.trackId) : undefined;
+  const snapFrame = useStore(snapStore, (s) => s.frame);
+  const last = rows[rows.length - 1];
   return (
     <>
+      {snapFrame !== null && rows.length > 0 ? (
+        <div
+          className="ve-snap-line"
+          data-testid="snap-line"
+          style={{
+            left: scale.frameToX(snapFrame),
+            top: rows[0].top,
+            height: last.top + last.height - rows[0].top,
+          }}
+        />
+      ) : null}
       {markerRow && marker.indicator !== null ? (
         <div
           className="ve-move-marker"

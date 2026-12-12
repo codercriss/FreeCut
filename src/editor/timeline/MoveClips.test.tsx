@@ -12,7 +12,7 @@ import { LONG_PRESS_MS } from "./useMoveController";
 
 beforeEach(() => {
   setSelection(["clip-main"]);
-  prefsStore.setState({ magnet: false, snap: true, link: false, axis: false });
+  prefsStore.setState({ magnet: false, snap: false, link: false, axis: false }); // snapping has its own tests
   movePreviewStore.setState(MOVE_IDLE);
 });
 afterEach(() => vi.useRealTimers());

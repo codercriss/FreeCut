@@ -10,7 +10,10 @@ const SAY: Record<keyof Prefs, (on: boolean) => string> = {
     on
       ? "Main track magnet on: deleting a clip closes the gap"
       : "Main track magnet off: deleting a clip leaves a gap",
-  snap: (on) => `Auto snapping ${on ? "on" : "off"}`,
+  snap: (on) =>
+    on
+      ? "Auto snapping on: dragged edges catch on the playhead and other clips"
+      : "Auto snapping off",
   link: (on) => `Linkage ${on ? "on" : "off"}`,
   axis: (on) => `Preview axis ${on ? "on" : "off"}`,
 };
@@ -19,7 +22,7 @@ const toggle = (k: keyof Prefs) => {
   flash(SAY[k](prefsStore.getState()[k]));
 };
 
-/** The four timeline toggles (magnet / snap / link / axis). Remembered per device; only the magnet does something so far. */
+/** The four timeline toggles (magnet / snap / link / axis). Remembered per device; the magnet and auto snapping do something so far. */
 export function ToggleButtons({ mobile = false }: { mobile?: boolean }) {
   const prefs = useStore(prefsStore, (p) => p);
   const sz = mobile ? { a: 17, b: 16, c: 17, d: 17 } : { a: 14, b: 13, c: 14, d: 14 };
