@@ -1,60 +1,39 @@
-# CHANGES — v1.8.0 → v1.9.0 (Auto snapping works)
+# CHANGES — v1.9.0 → v1.9.1 (documentation: a completely redesigned README)
 
-## Where things stand
+**No app code changed** — this release is documentation only.
 
-The sound-level meter on the phone and dragging between tracks both worked on your phone — thank you. CI is still
-parked. This release makes the **Auto snapping** toggle (the horseshoe magnet) real.
+## What's new
 
-## What it does
+- **`README.md` rewritten from scratch.** The old one still described v1.4.1. The new one has:
+  - a proper header with **real screenshots** (desktop editor; phone Home and phone editor),
+  - an honest **"What works today"** table (✅ working · 🎨 interface only · ⬜ not built yet),
+  - a **"Using the editor"** guide for phone and desktop (gestures, keys, the two toolbar toggles),
+  - **Getting started** (install, run, try it on a phone, install as an app, every `npm` command),
+  - **How it is built** (stack, an architecture diagram, the rules the code follows, a map of the folders),
+  - **Quality** (tests, CI — including that the WebKit job is failing and parked — and how to debug on a device),
+  - the **Roadmap** at a glance, an index of the **project documents**, contributing notes and a licence note.
+- **Screenshots** live in `docs/screenshots/` and can be regenerated with `scripts/readme-screenshots.mjs`.
+- **`Roadmap.md`** status tracker and **`Handover.md`** feature table were out of date (they still said Phase 2 had not
+  started and that Split / Delete were mock buttons); they now match the README.
 
-When you **drag a clip** or **drag a clip's end** (trim), an edge that gets close to something **jumps exactly onto
-it**, and a thin **yellow line** shows where it caught. It catches on:
+## Things to know
 
-- the **playhead**,
-- the very **start** of the timeline (frame 0),
-- the **start and end of other clips** (on any track).
-
-Close means about 9 pixels on screen, so it feels the same however far you've zoomed. When you drag a whole clip,
-**both** of its ends can catch (whichever is nearer). On the phone you also get a **tiny tick** each time it catches a
-new spot (where the device allows).
-
-**Turn it off** with the horseshoe icon — a message says "Auto snapping on/off". With it off, nothing snaps.
-
-## Where it does not apply
-
-- **Re-ordering on the main track with the magnet on** — the clips take fixed slots there, so there's nothing to catch.
-- **Trimming a main-track clip with the magnet on** only catches the **playhead** (everything after it moves, so other
-  clips' edges aren't useful targets).
-
-## Handy trick
-
-Put the playhead exactly where you want a cut or an end, select the clip, and drag its end grip close to the
-playhead: it lands exactly on it.
+- **There is no licence yet** (no `LICENSE` file, no `license` field). The README says so. If you want others to be able
+  to use or contribute, tell me which one (MIT or Apache-2.0 are the usual choices) and I'll add it.
+- **`how_it_works.md` is still the v1.4.1 tour.** The README links to it and says so. Say the word and I'll refresh it.
+- The clone URL in the README is a placeholder (`<repository-url>`) — I couldn't find the address in the project files.
 
 ## Verification (run here)
 
-typecheck · lint · format · **677 unit tests in 56 files** (+29 new) · build — green. Chromium e2e: phone **30 passed**,
-desktop **30 passed** (3 skipped by design), including a real-mouse test that drops a clip end 4 px past the playhead
-and checks it lands **exactly on it** (and fails if snapping is switched off). WebKit CI: parked.
-
-## How to test on the iPhone (P24)
-
-1. Put the playhead somewhere inside a clip. Select the clip and drag its **right grip** until it is close to the
-   playhead: it should jump onto the playhead and show a yellow line (and tick).
-2. Do the same with the **left grip**.
-3. **Press and hold** a clip, drag it so its start is near another clip's end: it should catch with a line.
-4. Tap the **horseshoe**: the message says snapping is off; repeat step 1 — nothing should catch.
-5. **Tell me if it feels too sticky or too weak** — the catch distance is easy to change.
+typecheck · lint · format · 677 unit tests · build — green. Every link, image and `npm run` command in the README was
+checked mechanically.
 
 ## Changed / new files
 
-- `src/model/snap.ts` **(new)** + `snap.test.ts` **(new)**
-- `src/editor/timeline/snapping.ts` **(new)**, `Snapping.test.tsx` **(new)**; `TrimHandles.tsx`, `useMoveController.ts`,
-  `TrackParts.tsx`, `ToggleButtons.tsx`; `src/styles/editor.css`; `Flash.test.tsx`, `TrimHandles.test.tsx`, `MoveClips.test.tsx`
-- `e2e/media.spec.ts`
-- `CHANGES.md`, `Handover.md`, `Knowledge_Contribution.md`, `Roadmap.md`, `package.json`, `package-lock.json`
+- `README.md` *(rewritten)*; `docs/screenshots/desktop-editor.png`, `phone-editor.png`, `phone-home.png` **(new)**;
+  `scripts/readme-screenshots.mjs` **(new)**
+- `Roadmap.md`, `Handover.md`, `CHANGES.md`, `package.json`, `package-lock.json`
 
-## What's next (Phase 2)
+## What's next
 
-Multi-select, duplicate and copy/paste. After that, the linkage toggle (a video and its sound moving together), then
-making an overlay clip a real overlay (size and position on screen).
+Back to Phase 2: multi-select, duplicate and copy / paste. (And your P24 result on snapping, when you have it.)
