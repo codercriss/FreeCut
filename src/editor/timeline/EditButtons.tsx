@@ -1,9 +1,9 @@
-import { Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useControls, useFrame } from "../../engine/playback";
 import { newId } from "../../media/classify";
 import { splitTargets } from "../../model/selectors";
-import { batch, removeClips, splitClip } from "../../store/commands";
+import { batch, duplicateClips, removeClips, splitClip } from "../../store/commands";
 import { useStore } from "../../store/createStore";
 import { editorStore, setSelection } from "../../store/editorStore";
 import { prefsStore } from "../../store/prefsStore";
@@ -12,7 +12,7 @@ import { IconSplit } from "../../ui/icons";
 import { isTyping } from "../shortcuts";
 
 /**
- * The timeline's Split and Delete buttons (phone and desktop), and their keys: S splits, Delete / Backspace deletes.
+ * The timeline's Split and Delete buttons (phone and desktop), and their keys: S splits, Ctrl/Cmd+D duplicates, Delete deletes.
  *
  * - Split cuts the selected clip(s) at the playhead; with nothing selected, the main-track clip under the playhead.
  *   It does nothing — and the button is greyed out — when the playhead is not strictly inside a clip.
@@ -47,9 +47,28 @@ export function EditButtons({ size }: { size: number }) {
     if (store.execute(removeClips(ids, prefsStore.getState().magnet))) setSelection([]);
   }, [store, controls]);
 
+  const duplicate = useCallback(() => {
+    const project = store.getProject();
+    const ids = editorStore
+      .getState()
+      .selectedClipIds.filter((id) => project.clips.some((c) => c.id === id));
+    if (ids.length === 0) return;
+    controls.pause();
+    const copies = ids.map(() => newId("clip"));
+    if (store.execute(duplicateClips(ids, copies, prefsStore.getState().magnet)))
+      setSelection(copies);
+  }, [store, controls]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping(e.target) || e.altKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key.toLowerCase() === "d" && !e.shiftKey) {
+          e.preventDefault(); // the browser's "bookmark" key
+          if (!e.repeat) duplicate();
+        }
+        return;
+      }
       if (e.key === "s" || e.key === "S") {
         e.preventDefault();
         split();
@@ -60,7 +79,7 @@ export function EditButtons({ size }: { size: number }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [split, remove]);
+  }, [split, remove, duplicate]);
 
   return (
     <>
@@ -72,6 +91,15 @@ export function EditButtons({ size }: { size: number }) {
         onClick={split}
       >
         <IconSplit size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Duplicate"
+        title="Duplicate the selected clip (Ctrl/Cmd+D)"
+        disabled={!canDelete}
+        onClick={duplicate}
+      >
+        <Copy size={size} strokeWidth={1.8} />
       </button>
       <button
         className="ve-tl-btn"

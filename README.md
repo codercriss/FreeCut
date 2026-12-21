@@ -234,7 +234,7 @@ The full plan, with scope and acceptance criteria for every phase, is in [`Roadm
 | [`Handover.md`](Handover.md) | The living status: what exists, conventions, and the step-by-step **device test script** |
 | [`Knowledge_Contribution.md`](Knowledge_Contribution.md) | Numbered engineering notes (`L-0xx`): what was measured, decided and learned — including what turned out to be wrong |
 | [`CHANGES.md`](CHANGES.md) | What changed in the latest version, and how to test it |
-| [`how_it_works.md`](how_it_works.md) | A guided tour of the architecture *(written at v1.4.1 — the newer editing code under `editor/timeline` and `model` is described in the notes above instead)* |
+| [`how_it_works.md`](how_it_works.md) | A guided tour of the architecture *(tour written at v1.4.1, with a section on the editing work since)* |
 
 ---
 

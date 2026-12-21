@@ -1,5 +1,17 @@
 # How FreeCut works
 
+## Since v1.4.1: the timeline editing core (v1.5 – v1.10)
+
+The tour below describes v1.4.1. Where it disagrees with this section, this section is right.
+
+- **Every edit is a command** (`store/commands.ts`): a pure `apply(project)`, so one action is one undo step. New ids are passed in, never generated inside `apply`.
+- **Split and delete** (`timeline/EditButtons.tsx`): split cuts the selection, or the main clip under the playhead. Edits pause playback first, because the sound plan is made when Play starts.
+- **Main track magnet:** delete, trim, move and duplicate keep the main track tidy by shifting its later clips. Other tracks do not ripple.
+- **Trim** (`TrimHandles.tsx`, rules in `model/trim.ts`) and **move** (`useMoveController.ts`, rules in `model/move.ts`) show a live preview and commit once, on release. Clips can move between tracks.
+- **Auto snapping** (`snapping.ts`): dragged edges catch on the playhead, frame 0 and other clips' edges.
+- **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
+
+
 > **Scope:** the mechanics of the app **as built at v1.4.1 (Phase 1a + iPhone thumbnail fix + real filmstrips + full-quality player + the 1b.0 Playback check + 1b.1 real playback with sound)**. Verified by reading the source, by 315 unit/component tests (v1.2.3; the 56 added in 1b.0 were run in a stand-in runner — see `Handover.md §2f`), by Chromium end-to-end runs with real video/audio/photo files, and (for the Phase 0 base) by hand on iPhone Safari.
 > This file is **rewritten as the architecture changes** — every phase updates the relevant sections, so it always describes what is actually in the zip, not what we hope for.
 > Companions: `Handover.md` (status, issues, review script), `Roadmap.md` (plan), `Knowledge_Contribution.md` (how to contribute, learnings).

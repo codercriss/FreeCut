@@ -274,3 +274,44 @@ export const moveClip = (
   label: "Move",
   apply: (p) => applyMove(p, clipId, desiredStart, ripple, toTrackId),
 });
+
+/**
+ * Copy clips, each copy right after its original. On the MAIN track with the magnet (`ripple`), later clips move
+ * right to make room; otherwise the copy takes the first free space at or after the original's end.
+ * `newIds[i]` is the id for the copy of `clipIds[i]`, so `apply` stays pure.
+ */
+export const duplicateClips = (
+  clipIds: readonly Id[],
+  newIds: readonly Id[],
+  ripple: boolean,
+): Command => ({
+  type: "clip.duplicate",
+  label: "Duplicate",
+  apply: (p) => {
+    const main = new Set(p.tracks.filter((t) => t.kind === "main").map((t) => t.id));
+    let clips = p.clips;
+    clipIds.forEach((id, i) => {
+      const src = clips.find((c) => c.id === id);
+      if (!src || clips.some((c) => c.id === newIds[i])) return;
+      let start = src.start + src.duration;
+      if (ripple && main.has(src.trackId)) {
+        clips = clips.map((c) =>
+          c.trackId === src.trackId && c.start >= start
+            ? { ...c, start: c.start + src.duration }
+            : c,
+        );
+      } else {
+        const others = clips
+          .filter((c) => c.trackId === src.trackId)
+          .sort((a, b) => a.start - b.start);
+        for (const c of others) {
+          if (c.start < start + src.duration && c.start + c.duration > start) {
+            start = c.start + c.duration;
+          }
+        }
+      }
+      clips = [...clips, { ...cloneClip(src), id: newIds[i], start }];
+    });
+    return clips === p.clips ? p : { ...p, clips };
+  },
+});
