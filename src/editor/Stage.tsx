@@ -76,6 +76,8 @@ const SCRUB_SETTLE_MS = 160;
 const START_STALL_MS = 750;
 /** How often a starting playback is checked for being stuck (milliseconds). */
 const START_CHECK_MS = 250;
+/** How long a start may wait for a still-loading file before stall recovery begins (milliseconds). */
+const START_LOAD_GRACE_MS = 10_000;
 
 /**
  * A native <video> showing `timeSec`. Paused: it chases `timeSec`; one seek is in flight at a time (so scrubbing
@@ -207,6 +209,7 @@ export function StageVideo({
     let recoveries = 0;
     let launchPending = false;
     let lastPresent = performance.now();
+    const startedAt = lastPresent;
     let watchdogTimer = 0;
 
     const step = (_now?: number, meta?: { mediaTime?: number }) => {
@@ -285,7 +288,13 @@ export function StageVideo({
      * After two tries it gives up — the poster stays and the sound carries playback. */
     const watchdog = () => {
       if (stopped || reported) return;
-      if (performance.now() - lastPresent < START_STALL_MS) {
+      // A freshly opened file may still be loading. That is not a stall: restarting (and re-seeking) now would
+      // use up both tries before there is anything to show.
+      const loading =
+        v.networkState === 2 /* NETWORK_LOADING */ &&
+        v.readyState < 3 /* HAVE_FUTURE_DATA */ &&
+        performance.now() - startedAt < START_LOAD_GRACE_MS;
+      if (loading || performance.now() - lastPresent < START_STALL_MS) {
         watchdogTimer = window.setTimeout(watchdog, START_CHECK_MS);
         return;
       }
