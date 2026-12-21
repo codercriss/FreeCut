@@ -286,8 +286,31 @@ export function StageVideo({
      * means no frame was composited) is stuck. Re-assert where the picture should be and start again: the first
      * restart politely waits for its seek to land; the last one forces through a `seeked` that may never come.
      * After two tries it gives up — the poster stays and the sound carries playback. */
+    /** The picture stopped while the clock runs on (the file ended before a cut back into it, the browser paused
+     * or stalled it): put it back where the clock is and play again. */
+    const revive = (quietMs: number) => {
+      const now = performance.now();
+      const quiet = now - lastPresent;
+      if (quiet < quietMs || (v.seeking && quiet < 2000)) return;
+      const want = liveRef.current ? liveRef.current() : target.current;
+      if (Number.isFinite(v.duration) && want >= v.duration) return; // past the file: hold the last frame
+      if (!v.paused && !v.ended && Math.abs(v.currentTime - want) < 0.25) return;
+      lastPresent = now;
+      diagEvent("picture revived");
+      cancel();
+      seeking.current = true;
+      v.currentTime = want;
+      handle = schedule();
+      v.play()?.catch(() => undefined);
+    };
+
     const watchdog = () => {
-      if (stopped || reported) return;
+      if (stopped) return;
+      if (reported) {
+        revive(START_STALL_MS);
+        watchdogTimer = window.setTimeout(watchdog, START_CHECK_MS);
+        return;
+      }
       // A freshly opened file may still be loading. That is not a stall: restarting (and re-seeking) now would
       // use up both tries before there is anything to show.
       const loading =
