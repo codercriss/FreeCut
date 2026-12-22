@@ -1,3 +1,4 @@
-# CHANGES — v1.17.0 → v1.18.0
+# CHANGES — v1.18.0 → v1.18.1
 
-- Full-screen export: resolution, frame rate and quality choices, live preview with progress outline, Save / Share and Download, screen kept awake where supported.
+- Export screen: close button, app font, resolution drop-down, confirmation before stopping, landscape layout.
+- Toasts (flash messages) use the app font.

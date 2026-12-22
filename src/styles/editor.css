@@ -2550,3 +2550,108 @@ html {
 .ve-export-screen a {
   color: #58c4d8;
 }
+
+/* these render outside .ve-app, so they need the app font and button reset themselves */
+.ve-export-screen,
+.ve-flash {
+  font-family:
+    Inter,
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+}
+:where(.ve-export-screen) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.ve-export-screen {
+  font-size: 15px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.ve-export-x {
+  left: max(12px, env(safe-area-inset-left, 0px));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #232327;
+}
+.ve-export-preview {
+  width: min(90vw, calc((100vh - 240px) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+}
+.ve-export-row select {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border: 1px solid #333338;
+  border-radius: 8px;
+  background: #232327;
+  color: #eee;
+  font: inherit;
+  font-size: 16px;
+}
+.ve-export-confirm {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 70%);
+}
+.ve-export-confirm > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(300px, 88vw);
+  padding: 20px;
+  border-radius: 14px;
+  background: #1c1c1f;
+}
+.ve-export-confirm h3 {
+  margin: 0;
+}
+.ve-export-screen .ve-export-stop {
+  padding: 8px;
+  color: #ff8a8a;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .ve-export-screen {
+    gap: 8px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .ve-export-screen h2 {
+    font-size: 18px;
+  }
+  .ve-export-x {
+    top: 8px;
+  }
+  .ve-export-row {
+    grid-template-columns: 90px repeat(3, 1fr);
+    width: min(480px, 100%);
+  }
+  .ve-export-row span {
+    grid-column: 1;
+    align-self: center;
+  }
+  .ve-export-row select {
+    grid-column: 2 / -1;
+    padding: 6px 12px;
+  }
+  .ve-export-row button {
+    padding: 7px 0;
+  }
+  .ve-export-main {
+    padding: 9px;
+  }
+  .ve-export-preview {
+    width: min(70vw, calc((100vh - 170px) * var(--ratio)));
+  }
+}

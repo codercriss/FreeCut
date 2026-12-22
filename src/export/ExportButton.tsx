@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useProjectStore } from "../store/ProjectContext";
 import { bitrate, exportSize, exportVideo, type ExportOptions } from "./exportVideo";
@@ -40,6 +41,7 @@ export function ExportButton({ className, children }: { className: string; child
   const [phase, setPhase] = useState<Phase>("closed");
   const [options, setOptions] = useState<ExportOptions>({ res: 720, fps: 30, detail: 0.12 });
   const [done, setDone] = useState(0);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [file, setFile] = useState<{ file: File; url: string } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,6 +59,7 @@ export function ExportButton({ className, children }: { className: string; child
     const controller = new AbortController();
     abort.current = controller;
     setDone(0);
+    setConfirming(false);
     setPhase("running");
     const job = exportVideo(store.getProject(), canvas.current, options, controller.signal, (p) =>
       setDone(Math.floor(p * 1000) / 10),
@@ -107,8 +110,12 @@ export function ExportButton({ className, children }: { className: string; child
       {phase !== "closed" &&
         createPortal(
           <div className="ve-export-screen" role="dialog" aria-label="Export">
-            <button className="ve-export-x" aria-label="Close" onClick={() => reset("closed")}>
-              ✕
+            <button
+              className="ve-export-x"
+              aria-label="Close"
+              onClick={() => (phase === "running" ? setConfirming(true) : reset("closed"))}
+            >
+              <X size={22} />
             </button>
             <h2>{title}</h2>
             {phase === "running" && <p>Keep this screen open and don’t lock your phone.</p>}
@@ -117,7 +124,7 @@ export function ExportButton({ className, children }: { className: string; child
             <div
               className="ve-export-preview"
               hidden={phase !== "running" && phase !== "done"}
-              style={{ width: `min(90vw, ${55 * ratio}vh)`, aspectRatio: `${ratio}` }}
+              style={{ "--ratio": ratio } as CSSProperties}
             >
               <canvas ref={canvas} />
               <svg viewBox={`0 0 ${size.width} ${size.height}`}>
@@ -136,20 +143,41 @@ export function ExportButton({ className, children }: { className: string; child
 
             {phase === "settings" && (
               <>
-                {CHOICES.map((row) => (
-                  <div className="ve-export-row" key={row.key} role="group" aria-label={row.label}>
-                    <span>{row.label}</span>
-                    {row.items.map(([value, label]) => (
-                      <button
-                        key={value}
-                        aria-pressed={options[row.key] === value}
-                        onClick={() => setOptions({ ...options, [row.key]: value })}
+                {CHOICES.map((row) =>
+                  row.key === "res" ? (
+                    <label className="ve-export-row" key={row.key}>
+                      <span>{row.label}</span>
+                      <select
+                        value={options.res}
+                        onChange={(e) => setOptions({ ...options, res: Number(e.target.value) })}
                       >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                ))}
+                        {row.items.map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <div
+                      className="ve-export-row"
+                      key={row.key}
+                      role="group"
+                      aria-label={row.label}
+                    >
+                      <span>{row.label}</span>
+                      {row.items.map(([value, label]) => (
+                        <button
+                          key={value}
+                          aria-pressed={options[row.key] === value}
+                          onClick={() => setOptions({ ...options, [row.key]: value })}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ),
+                )}
                 <p>
                   {size.width} × {size.height} · about {megabytes} MB
                 </p>
@@ -176,6 +204,26 @@ export function ExportButton({ className, children }: { className: string; child
                   Download
                 </a>
               </>
+            )}
+            {phase === "running" && confirming && (
+              <div className="ve-export-confirm" role="alertdialog" aria-label="Stop exporting?">
+                <div>
+                  <h3>Stop exporting?</h3>
+                  <p>Your progress will be lost.</p>
+                  <button className="ve-export-main" onClick={() => setConfirming(false)}>
+                    Keep exporting
+                  </button>
+                  <button
+                    className="ve-export-stop"
+                    onClick={() => {
+                      setConfirming(false);
+                      reset("closed");
+                    }}
+                  >
+                    Stop export
+                  </button>
+                </div>
+              </div>
             )}
             {phase === "failed" && (
               <button className="ve-export-main" onClick={() => reset("settings")}>
