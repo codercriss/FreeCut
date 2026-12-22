@@ -1,3 +1,5 @@
+import { ListChecks } from "lucide-react";
+import { flash } from "../../ui/flash";
 import { Mic, Plus } from "lucide-react";
 import {
   useEffect,
@@ -14,7 +16,12 @@ import { pulseBusy } from "../../engine/busy";
 import { useControls, useFrame, usePlaying } from "../../engine/playback";
 import { clamp } from "../../model/time";
 import { useStore } from "../../store/createStore";
-import { editorStore, setSelection } from "../../store/editorStore";
+import {
+  editorStore,
+  setSelection,
+  toggleClipSelection,
+  setMultiSelect,
+} from "../../store/editorStore";
 import { useProject } from "../../store/ProjectContext";
 import { IconCircleMinus, IconCirclePlus } from "../../ui/icons";
 import { PlayheadHead, Ruler } from "./Clips";
@@ -67,6 +74,7 @@ export function MobileTimeline({ onAdd }: { onAdd: () => void }) {
   const { seek, pause, playing, fps, totalFrames } = useControls();
   const [S, setS] = useState(1);
   const selectedIds = useStore(editorStore, (s) => s.selectedClipIds);
+  const multiSelect = useStore(editorStore, (s) => s.multiSelect);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastProg = useRef(-999);
   const pinch = useRef<{ d: number; z: number } | null>(null);
@@ -134,11 +142,26 @@ export function MobileTimeline({ onAdd }: { onAdd: () => void }) {
     pinch.current = null;
     pinchLatest.current = null;
   };
-  const toggleSelect = (id: string) => setSelection(selectedIds.includes(id) ? [] : [id]);
+  const toggleSelect = (id: string, additive?: boolean) => {
+    if (additive || editorStore.getState().multiSelect) toggleClipSelection(id);
+    else setSelection(selectedIds.includes(id) ? [] : [id]);
+  };
 
   return (
     <section className="ve-mob-tl" aria-label="Timeline">
       <div className="ve-mob-tlbar ve-hide-sb">
+        <button
+          className={`ve-tl-btn${multiSelect ? " active" : ""}`}
+          aria-label="Select several clips"
+          aria-pressed={multiSelect}
+          onClick={() => {
+            setMultiSelect(!multiSelect);
+            flash(multiSelect ? "Select off" : "Select on: tap clips to add or remove them");
+            if (multiSelect) setSelection([]);
+          }}
+        >
+          <ListChecks size={16} strokeWidth={1.8} />
+        </button>
         <EditButtons size={16} />
         <span className="vr" />
         <button className="ve-tl-btn" aria-label="Record audio">

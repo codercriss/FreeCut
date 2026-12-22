@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { useMemo } from "react";
 import type { Asset, Clip, Id } from "../../model/types";
@@ -17,7 +18,7 @@ interface ClipsProps {
   assets: Asset[];
   scale: TimeScale;
   selectedIds: Id[];
-  onToggle: (id: Id) => void;
+  onToggle: (id: Id, additive?: boolean) => void;
 }
 
 /** Every clip of every visible track, positioned by the shared time scale. */
@@ -69,7 +70,9 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
           asset,
           fps: scale.fps,
           selected: selectedIds.includes(clip.id),
-          onToggle: guardClick(() => onToggle(clip.id)),
+          onToggle: guardClick((e: MouseEvent) =>
+            onToggle(clip.id, e.shiftKey || e.ctrlKey || e.metaKey),
+          ),
           moveHandlers: bind(clip),
           ...box,
         };

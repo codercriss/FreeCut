@@ -1,3 +1,4 @@
-# CHANGES — v1.10.2 → v1.10.3
+# CHANGES — v1.10.3 → v1.11.0
 
-- iOS: each preview video is started and paused once on load, to stop the freeze on Play after a scrub. **Not tested on an iPhone.**
+- Multi-select: Shift/Ctrl/Cmd-click (desktop), Select toggle (phone).
+- Not done: moving or editing properties of several clips at once, copy / paste.

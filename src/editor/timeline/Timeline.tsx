@@ -1,7 +1,7 @@
 import { ChevronDown, Mic, MousePointer2, Redo2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePlayback } from "../../engine/playback";
-import { editorStore, setSelection } from "../../store/editorStore";
+import { editorStore, setSelection, toggleClipSelection } from "../../store/editorStore";
 import { useStore } from "../../store/createStore";
 import { useProject, useUndoRedo } from "../../store/ProjectContext";
 import { Slider } from "../../ui/controls";
@@ -38,7 +38,10 @@ export function Timeline() {
   const canvasW = scale.frameToX(seconds * fps);
   const { rows } = useMemo(() => layoutTracks(tracks, DESKTOP_METRICS), [tracks]);
 
-  const toggleSelect = (id: string) => setSelection(selectedIds.includes(id) ? [] : [id]);
+  const toggleSelect = (id: string, additive?: boolean) => {
+    if (additive || editorStore.getState().multiSelect) toggleClipSelection(id);
+    else setSelection(selectedIds.includes(id) ? [] : [id]);
+  };
 
   return (
     <section className="ve-panel ve-timeline" aria-label="Timeline">

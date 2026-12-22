@@ -237,9 +237,11 @@ export function useMoveController(pxPerFrame: number | undefined, rows: TrackRow
   });
 
   /** Wrap a clip's click so the click that ends a real drag is ignored. */
-  const guardClick = (click: () => void) => () => {
-    if (!swallow.current) click();
-  };
+  const guardClick =
+    <E>(click: (e: E) => void) =>
+    (e: E) => {
+      if (!swallow.current) click(e);
+    };
 
   return { bind, guardClick };
 }

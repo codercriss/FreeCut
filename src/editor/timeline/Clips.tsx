@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { SlidersHorizontal, Sparkles } from "lucide-react";
 import type { HTMLAttributes } from "react";
 import { mmss, hhmmss } from "../../model/time";
@@ -115,7 +116,7 @@ interface VideoClipProps extends ClipBox {
   asset: Asset;
   fps: number;
   selected: boolean;
-  onToggle: () => void;
+  onToggle: (e: MouseEvent) => void;
 }
 
 export function VideoClip({
@@ -215,7 +216,7 @@ interface AudioClipProps extends ClipBox {
   asset: Asset;
   fps: number;
   selected: boolean;
-  onToggle: () => void;
+  onToggle: (e: MouseEvent) => void;
 }
 
 export function AudioClip({

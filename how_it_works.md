@@ -9,6 +9,7 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Main track magnet:** delete, trim, move and duplicate keep the main track tidy by shifting its later clips. Other tracks do not ripple.
 - **Trim** (`TrimHandles.tsx`, rules in `model/trim.ts`) and **move** (`useMoveController.ts`, rules in `model/move.ts`) show a live preview and commit once, on release. Clips can move between tracks.
 - **Auto snapping** (`snapping.ts`): dragged edges catch on the playhead, frame 0 and other clips' edges.
+- **Multi-select:** Shift/Ctrl/Cmd-click on desktop, the Select toggle on phone. Split, Delete and Duplicate act on all selected clips.
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 
