@@ -1,3 +1,6 @@
+import { BoxSelect, MoreHorizontal, Pencil } from "lucide-react";
+import { ToolMenu } from "./ToolMenu";
+import { CutTools } from "./CutTools";
 import { DesktopExtras } from "./DesktopExtras";
 import { TrackManager } from "./TrackManager";
 import { ClipTools } from "./ClipTools";
@@ -189,85 +192,6 @@ export function EditButtons({ size }: { size: number }) {
       </button>
       <button
         className="ve-tl-btn"
-        aria-label="Duplicate"
-        title="Duplicate the selected clip (Ctrl/Cmd+D)"
-        disabled={!canDelete}
-        onClick={duplicate}
-      >
-        <Copy size={size} strokeWidth={1.8} />
-      </button>
-      <button
-        className="ve-tl-btn"
-        aria-label="Copy"
-        title="Copy the selected clips (Ctrl/Cmd+C)"
-        disabled={!canDelete}
-        onClick={copy}
-      >
-        <ClipboardCopy size={size} strokeWidth={1.8} />
-      </button>
-      <button
-        className="ve-tl-btn"
-        aria-label="Paste"
-        title="Paste at the playhead (Ctrl/Cmd+V)"
-        disabled={!hasClipboard}
-        onClick={paste}
-      >
-        <ClipboardPaste size={size} strokeWidth={1.8} />
-      </button>
-      <button
-        className="ve-tl-btn"
-        aria-label="Detach audio"
-        title="Move the selected video's sound to the audio track"
-        disabled={!canUnlink}
-        onClick={detach}
-      >
-        <AudioLines size={size} strokeWidth={1.8} />
-      </button>
-      <button
-        className={`ve-tl-btn${locked ? " active" : ""}`}
-        aria-label="Lock track"
-        aria-pressed={locked}
-        title="Lock or unlock the selected clip's track"
-        disabled={!canDelete}
-        onClick={toggleLock}
-      >
-        {locked ? (
-          <Lock size={size} strokeWidth={1.8} />
-        ) : (
-          <LockOpen size={size} strokeWidth={1.8} />
-        )}
-      </button>
-      <button
-        className="ve-tl-btn"
-        aria-label="Select all"
-        title="Select all clips (Ctrl/Cmd+A)"
-        onClick={() => selectFrom(0)}
-      >
-        <CheckCheck size={size} strokeWidth={1.8} />
-      </button>
-      <button
-        className="ve-tl-btn"
-        aria-label="Select forward"
-        title="Select everything from the playhead on (Ctrl/Cmd+Shift+A)"
-        onClick={selectForward}
-      >
-        <ArrowRightToLine size={size} strokeWidth={1.8} />
-      </button>
-      <DesktopExtras
-        size={size}
-        actions={[
-          ["Split", split],
-          ["Duplicate", duplicate],
-          ["Copy", copy],
-          ["Paste", paste],
-          ["Delete", remove],
-        ]}
-      />
-      <TrackManager size={size} />
-      <ClipTools size={size} />
-      <RangeButtons size={size} store={store} newMarkerId={newMarkerId} />
-      <button
-        className="ve-tl-btn"
         aria-label="Delete"
         title="Delete the selected clip (Delete)"
         disabled={!canDelete}
@@ -275,6 +199,92 @@ export function EditButtons({ size }: { size: number }) {
       >
         <Trash2 size={size} strokeWidth={1.8} />
       </button>
+      <ToolMenu label="Edit tools" icon={<Pencil size={size} strokeWidth={1.8} />}>
+        <button
+          className="ve-tl-btn"
+          aria-label="Duplicate"
+          title="Duplicate the selected clip (Ctrl/Cmd+D)"
+          disabled={!canDelete}
+          onClick={duplicate}
+        >
+          <Copy size={size} strokeWidth={1.8} />
+        </button>
+        <button
+          className="ve-tl-btn"
+          aria-label="Copy"
+          title="Copy the selected clips (Ctrl/Cmd+C)"
+          disabled={!canDelete}
+          onClick={copy}
+        >
+          <ClipboardCopy size={size} strokeWidth={1.8} />
+        </button>
+        <button
+          className="ve-tl-btn"
+          aria-label="Paste"
+          title="Paste at the playhead (Ctrl/Cmd+V)"
+          disabled={!hasClipboard}
+          onClick={paste}
+        >
+          <ClipboardPaste size={size} strokeWidth={1.8} />
+        </button>
+        <CutTools size={size} />
+        <ClipTools size={size} />
+        <button
+          className="ve-tl-btn"
+          aria-label="Detach audio"
+          title="Move the selected video's sound to the audio track"
+          disabled={!canUnlink}
+          onClick={detach}
+        >
+          <AudioLines size={size} strokeWidth={1.8} />
+        </button>
+        <button
+          className={`ve-tl-btn${locked ? " active" : ""}`}
+          aria-label="Lock track"
+          aria-pressed={locked}
+          title="Lock or unlock the selected clip's track"
+          disabled={!canDelete}
+          onClick={toggleLock}
+        >
+          {locked ? (
+            <Lock size={size} strokeWidth={1.8} />
+          ) : (
+            <LockOpen size={size} strokeWidth={1.8} />
+          )}
+        </button>
+      </ToolMenu>
+      <ToolMenu label="Select" icon={<BoxSelect size={size} strokeWidth={1.8} />}>
+        <button
+          className="ve-tl-btn"
+          aria-label="Select all"
+          title="Select all clips (Ctrl/Cmd+A)"
+          onClick={() => selectFrom(0)}
+        >
+          <CheckCheck size={size} strokeWidth={1.8} />
+        </button>
+        <button
+          className="ve-tl-btn"
+          aria-label="Select forward"
+          title="Select everything from the playhead on (Ctrl/Cmd+Shift+A)"
+          onClick={selectForward}
+        >
+          <ArrowRightToLine size={size} strokeWidth={1.8} />
+        </button>
+      </ToolMenu>
+      <ToolMenu label="More" icon={<MoreHorizontal size={size} strokeWidth={1.8} />}>
+        <RangeButtons size={size} store={store} newMarkerId={newMarkerId} />
+        <TrackManager size={size} />
+        <DesktopExtras
+          size={size}
+          actions={[
+            ["Split", split],
+            ["Duplicate", duplicate],
+            ["Copy", copy],
+            ["Paste", paste],
+            ["Delete", remove],
+          ]}
+        />
+      </ToolMenu>
     </>
   );
 }

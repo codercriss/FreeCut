@@ -7,6 +7,7 @@ import { isTyping } from "../shortcuts";
 const KEYS = [
   ["Space", "Play / pause"],
   ["S", "Split"],
+  ["B", "Razor"],
   ["Delete", "Delete"],
   ["Ctrl/Cmd + D", "Duplicate"],
   ["Ctrl/Cmd + C, V", "Copy, paste"],

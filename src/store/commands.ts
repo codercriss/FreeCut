@@ -564,3 +564,18 @@ export const toggleSolo = (trackId: Id): Command => ({
     tracks: p.tracks.map((t) => (t.id === trackId ? { ...t, solo: !t.solo } : t)),
   }),
 });
+
+/** Show an earlier or later part of the file in the same place on the timeline (`by` is in source frames). */
+export const slipClip = (clipId: Id, by: Frame): Command => ({
+  type: "clip.slip",
+  label: "Slip",
+  apply: (p) => {
+    const clip = p.clips.find((c) => c.id === clipId);
+    const asset = clip && p.assets.find((a) => a.id === clip.assetId);
+    if (!clip || !asset || asset.kind === "image") return p;
+    const last = Math.max(0, asset.durationFrames - Math.ceil(clip.duration * clip.speed));
+    const sourceIn = Math.min(last, Math.max(0, clip.sourceIn + by));
+    if (sourceIn === clip.sourceIn) return p;
+    return { ...p, clips: p.clips.map((c) => (c.id === clipId ? { ...c, sourceIn } : c)) };
+  },
+});

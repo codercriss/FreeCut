@@ -1,3 +1,3 @@
-# CHANGES — v1.23.0 → v1.24.0
+# CHANGES — v1.25.0 → v1.26.0
 
-- Mouse only: drag-box selection, right-click clip menu, keyboard shortcuts panel.
+- Timeline toolbar: Split and Delete stay out; everything else is in Edit, Select and More menus, with labels.
