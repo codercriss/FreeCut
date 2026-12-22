@@ -1,3 +1,4 @@
+import { clipLook } from "../model/look";
 import { useEffect, useRef, useState } from "react";
 import { SeekLead, decideDrift, newDriftState, type DriftState } from "../engine/drift";
 import { diagCount, diagDrift, diagEvent, diagFirstPicture, setDiagProbe } from "../engine/diag";
@@ -463,23 +464,26 @@ export function Stage({ frame }: { frame: number }) {
     const at = clip.start + (videoSec * fps - clip.sourceIn) / clip.speed;
     videoSync.reportMoving(at, performance.now());
   };
+  const look = clipLook(clip);
   return (
     <div className="ve-video">
-      {scene && <Scene id={scene} />}
-      {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
-      {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}
-      {fullUrl && asset?.kind === "video" && clip && (
-        <StageVideo
-          key={fullUrl}
-          url={fullUrl}
-          timeSec={stageTime(clip, frame, fps)}
-          alwaysShow={!poster}
-          playing={playing}
-          speed={clip.speed}
-          onMoving={reportMoving}
-          liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
-        />
-      )}
+      <div className="ve-look" style={{ transform: `scale(${look.scale})`, opacity: look.opacity }}>
+        {scene && <Scene id={scene} />}
+        {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
+        {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}
+        {fullUrl && asset?.kind === "video" && clip && (
+          <StageVideo
+            key={fullUrl}
+            url={fullUrl}
+            timeSec={stageTime(clip, frame, fps)}
+            alwaysShow={!poster}
+            playing={playing}
+            speed={clip.speed}
+            onMoving={reportMoving}
+            liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
+          />
+        )}
+      </div>
     </div>
   );
 }

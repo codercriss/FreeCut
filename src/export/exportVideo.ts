@@ -1,3 +1,4 @@
+import { clipLook } from "../model/look";
 import { planAudio } from "../engine/audioPlan";
 import { getMedia } from "../media/mediaStore";
 import { activeVisualClip } from "../model/selectors";
@@ -156,8 +157,11 @@ export async function exportVideo(
           g.fillStyle = "#000";
           g.fillRect(0, 0, size.width, size.height);
           if (source && w && h) {
-            const k = Math.min(size.width / w, size.height / h);
+            const look = clipLook(clip);
+            const k = Math.min(size.width / w, size.height / h) * look.scale;
+            g.globalAlpha = look.opacity;
             g.drawImage(source, (size.width - w * k) / 2, (size.height - h * k) / 2, w * k, h * k);
+            g.globalAlpha = 1;
           }
         }
         shown = clip?.id ?? "";

@@ -1,4 +1,4 @@
-# CHANGES — v1.18.0 → v1.18.1
+# CHANGES — v1.18.1 → v1.19.0
 
-- Export screen: close button, app font, resolution drop-down, confirmation before stopping, landscape layout.
-- Toasts (flash messages) use the app font.
+- Export: resolution is a row of buttons again.
+- Zoom and Opacity now change the picture, in preview and export (Zoom 50 = normal, 100 = double).

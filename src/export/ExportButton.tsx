@@ -143,41 +143,20 @@ export function ExportButton({ className, children }: { className: string; child
 
             {phase === "settings" && (
               <>
-                {CHOICES.map((row) =>
-                  row.key === "res" ? (
-                    <label className="ve-export-row" key={row.key}>
-                      <span>{row.label}</span>
-                      <select
-                        value={options.res}
-                        onChange={(e) => setOptions({ ...options, res: Number(e.target.value) })}
+                {CHOICES.map((row) => (
+                  <div className="ve-export-row" key={row.key} role="group" aria-label={row.label}>
+                    <span>{row.label}</span>
+                    {row.items.map(([value, label]) => (
+                      <button
+                        key={value}
+                        aria-pressed={options[row.key] === value}
+                        onClick={() => setOptions({ ...options, [row.key]: value })}
                       >
-                        {row.items.map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <div
-                      className="ve-export-row"
-                      key={row.key}
-                      role="group"
-                      aria-label={row.label}
-                    >
-                      <span>{row.label}</span>
-                      {row.items.map(([value, label]) => (
-                        <button
-                          key={value}
-                          aria-pressed={options[row.key] === value}
-                          onClick={() => setOptions({ ...options, [row.key]: value })}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  ),
-                )}
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                ))}
                 <p>
                   {size.width} × {size.height} · about {megabytes} MB
                 </p>

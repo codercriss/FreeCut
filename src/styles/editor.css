@@ -2588,16 +2588,6 @@ html {
   width: min(90vw, calc((100vh - 240px) * var(--ratio)));
   aspect-ratio: var(--ratio);
 }
-.ve-export-row select {
-  grid-column: 1 / -1;
-  padding: 10px 12px;
-  border: 1px solid #333338;
-  border-radius: 8px;
-  background: #232327;
-  color: #eee;
-  font: inherit;
-  font-size: 16px;
-}
 .ve-export-confirm {
   position: fixed;
   inset: 0;
@@ -2641,10 +2631,6 @@ html {
     grid-column: 1;
     align-self: center;
   }
-  .ve-export-row select {
-    grid-column: 2 / -1;
-    padding: 6px 12px;
-  }
   .ve-export-row button {
     padding: 7px 0;
   }
@@ -2654,4 +2640,14 @@ html {
   .ve-export-preview {
     width: min(70vw, calc((100vh - 170px) * var(--ratio)));
   }
+}
+
+/* zoomed or faded pictures sit on black, clipped to the frame */
+.ve-video {
+  overflow: hidden;
+  background: #000;
+}
+.ve-look {
+  position: absolute;
+  inset: 0;
 }

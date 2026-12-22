@@ -14,6 +14,7 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Detach audio:** adds a clip of the same file on the audio track and marks the video clip `detached`, so it is silent.
 - **Linkage** (`store/linkage.ts`): with the toggle on, `execute` carries each timing change or delete over to the linked clip, or refuses the edit if it cannot.
 - **Track lock** (`store/lock.ts`): `execute` refuses any edit that changes a locked track’s clips.
+- **Zoom and opacity** (`model/look.ts`): one function drives both preview and export.
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 
