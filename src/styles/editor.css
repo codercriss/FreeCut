@@ -2437,3 +2437,20 @@
 .ve-mob-time .total {
   display: inline;
 }
+
+/* phone: meter the same size as the fullscreen icon (17px square) */
+.ve-meter.ve-mob-meter {
+  height: 17px;
+  gap: 3px;
+}
+.ve-meter.ve-mob-meter i {
+  width: 7px;
+}
+/* phone: two track buttons must fit the 55px overlay row, and read as one group per row */
+.ve-mob-head {
+  gap: 6px;
+}
+.ve-mob-heads .ve-th {
+  width: 26px;
+  height: 20px;
+}
