@@ -424,3 +424,89 @@ export const setTracksLocked = (trackIds: readonly Id[], locked: boolean): Comma
       : p;
   },
 });
+
+/** Add a marker at `frame`, or remove the one already there. */
+export const toggleMarker = (frame: Frame, id: Id): Command => ({
+  type: "marker.toggle",
+  label: "Marker",
+  apply: (p) => {
+    const rest = p.markers.filter((m) => m.frame !== frame);
+    return {
+      ...p,
+      markers: rest.length < p.markers.length ? rest : [...rest, { id, frame, label: "" }],
+    };
+  },
+});
+
+/** A frame can be frozen inside an imported video on the main track (not one whose sound is detached). */
+export const canFreeze = (p: Project, clipId: Id, at: Frame): boolean => {
+  const c = p.clips.find((x) => x.id === clipId);
+  return (
+    !!c &&
+    !c.detached &&
+    at > c.start &&
+    at < c.start + c.duration &&
+    p.tracks.some((t) => t.id === c.trackId && t.kind === "main") &&
+    p.assets.some((a) => a.id === c.assetId && a.kind === "video" && a.source.type === "stored")
+  );
+};
+
+/** Cut the clip at `at` and put a still picture there for `length` frames; what follows moves right. */
+export const insertFreeze = (
+  clipId: Id,
+  at: Frame,
+  assetId: Id,
+  [stillId, restId]: readonly [Id, Id],
+  length: Frame,
+): Command => ({
+  type: "clip.freeze",
+  label: "Freeze frame",
+  apply: (p) => {
+    if (!canFreeze(p, clipId, at) || !p.assets.some((a) => a.id === assetId)) return p;
+    const cut = splitClip(clipId, at, restId).apply(p);
+    const source = cut.clips.find((c) => c.id === restId);
+    if (!source) return p;
+    const still: Clip = {
+      ...cloneClip(source),
+      id: stillId,
+      assetId,
+      start: at,
+      duration: length,
+      sourceIn: 0,
+      speed: 1,
+      linkId: undefined,
+    };
+    const clips = cut.clips.map((c) =>
+      c.trackId === still.trackId && c.start >= at ? { ...c, start: c.start + length } : c,
+    );
+    return { ...cut, clips: [...clips, still] };
+  },
+});
+
+/**
+ * Put other media into a clip, keeping its place and look. A shorter file shortens the clip (closing the gap on the
+ * main track with `ripple`). Linked clips are refused: their partner would no longer match.
+ */
+export const replaceClipAsset = (clipId: Id, assetId: Id, ripple: boolean): Command => ({
+  type: "clip.replace",
+  label: "Replace clip",
+  apply: (p) => {
+    const clip = p.clips.find((c) => c.id === clipId);
+    const asset = p.assets.find((a) => a.id === assetId);
+    const track = clip && p.tracks.find((t) => t.id === clip.trackId);
+    if (!clip || !asset || !track || clip.linkId) return p;
+    if ((track.kind === "audio") !== (asset.kind === "audio")) return p;
+    const duration =
+      asset.kind === "image"
+        ? clip.duration
+        : Math.min(clip.duration, Math.floor(asset.durationFrames / clip.speed));
+    if (duration <= 0) return p;
+    const lost = clip.duration - duration;
+    const clips = p.clips.map((c) => {
+      if (c.id === clipId) return { ...c, assetId, duration, sourceIn: 0, detached: undefined };
+      const follows = ripple && track.kind === "main" && c.trackId === track.id;
+      return lost && follows && c.start > clip.start ? { ...c, start: c.start - lost } : c;
+    });
+    return { ...p, clips };
+  },
+});

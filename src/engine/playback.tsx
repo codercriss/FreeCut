@@ -1,3 +1,4 @@
+import { loopStore, loopTarget } from "./loop";
 import {
   createContext,
   useContext,
@@ -135,7 +136,13 @@ export function PlaybackProvider({
     diagEvent(`clock: ${lastPhase}`);
     const tick = () => {
       const now = performance.now();
-      const next = transport.tick(now);
+      let next = transport.tick(now);
+      const back = loopTarget(next, timing.current.totalFrames, loopStore.getState());
+      if (back !== null) {
+        transport.begin(back, now, false); // the sound is planned again from there
+        next = back;
+        lastCommit = -Infinity;
+      }
       if (transport.phase !== lastPhase) {
         lastPhase = transport.phase;
         diagEvent(`clock: ${lastPhase}`);

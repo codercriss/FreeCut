@@ -1,3 +1,7 @@
+import { ClipTools } from "./ClipTools";
+import { RangeButtons } from "./RangeButtons";
+import { clipsFrom } from "../../model/select";
+import { ArrowRightToLine, CheckCheck } from "lucide-react";
 import {
   Lock,
   LockOpen,
@@ -39,6 +43,8 @@ import { isTyping } from "../shortcuts";
  * - Both pause playback first (the sound plan is made when Play starts, so editing under it would go out of step),
  *   and each is ONE undo step however many clips it touches.
  */
+const newMarkerId = () => newId("marker");
+
 export function EditButtons({ size }: { size: number }) {
   const store = useProjectStore();
   const controls = useControls();
@@ -126,6 +132,15 @@ export function EditButtons({ size }: { size: number }) {
       flash(locked ? "Track unlocked" : "Track locked");
   };
 
+  const selectFrom = useCallback(
+    (from: number) => setSelection(clipsFrom(store.getProject(), from)),
+    [store],
+  );
+  const selectForward = useCallback(
+    () => selectFrom(Math.floor(controls.liveFrame())),
+    [selectFrom, controls],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.altKey) return;
@@ -135,6 +150,12 @@ export function EditButtons({ size }: { size: number }) {
           if (!e.repeat) duplicate();
         }
         const k = e.key.toLowerCase();
+        if (k === "a") {
+          e.preventDefault(); // not the page's text
+          if (e.shiftKey) selectForward();
+          else selectFrom(0);
+          return;
+        }
         if (!e.shiftKey && !e.repeat && (k === "c" || k === "v")) {
           // only take over the browser's copy / paste when there is a clip to act on
           if (k === "c" ? copy() : paste()) e.preventDefault();
@@ -151,7 +172,7 @@ export function EditButtons({ size }: { size: number }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [split, remove, duplicate, copy, paste]);
+  }, [split, remove, duplicate, copy, paste, selectFrom, selectForward]);
 
   return (
     <>
@@ -214,6 +235,24 @@ export function EditButtons({ size }: { size: number }) {
           <LockOpen size={size} strokeWidth={1.8} />
         )}
       </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Select all"
+        title="Select all clips (Ctrl/Cmd+A)"
+        onClick={() => selectFrom(0)}
+      >
+        <CheckCheck size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Select forward"
+        title="Select everything from the playhead on (Ctrl/Cmd+Shift+A)"
+        onClick={selectForward}
+      >
+        <ArrowRightToLine size={size} strokeWidth={1.8} />
+      </button>
+      <ClipTools size={size} />
+      <RangeButtons size={size} store={store} newMarkerId={newMarkerId} />
       <button
         className="ve-tl-btn"
         aria-label="Delete"

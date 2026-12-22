@@ -15,6 +15,9 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Linkage** (`store/linkage.ts`): with the toggle on, `execute` carries each timing change or delete over to the linked clip, or refuses the edit if it cannot.
 - **Track lock** (`store/lock.ts`): `execute` refuses any edit that changes a locked track’s clips.
 - **Zoom and opacity** (`model/look.ts`): one function drives both preview and export.
+- **Select all / forward** (`model/select.ts`): Ctrl/Cmd+A, with Shift for “from the playhead”. Locked tracks are skipped.
+- **Loop, in/out, markers** (`engine/loop.ts`): the playback tick jumps back at the out point; markers are saved in the project, in/out are not.
+- **Freeze frame** saves the frame as an image asset, then inserts it for 3 s. **Replace** imports a file and swaps the clip’s asset.
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 

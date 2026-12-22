@@ -1,10 +1,11 @@
+import { loopStore } from "../../engine/loop";
 import { Eye, EyeOff, Lock } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { useMemo } from "react";
 import type { Asset, Clip, Id } from "../../model/types";
 import { setTrackHidden, setTrackMuted } from "../../store/commands";
-import { useProjectStore } from "../../store/ProjectContext";
+import { useProject, useProjectStore } from "../../store/ProjectContext";
 import { IconAudioTrack, IconCover } from "../../ui/icons";
 import { AudioClip, VideoClip } from "./Clips";
 import { movePreviewStore } from "./movePreview";
@@ -32,8 +33,29 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
     marker.indicator !== null && marker.trackId ? rowOf.get(marker.trackId) : undefined;
   const snapFrame = useStore(snapStore, (s) => s.frame);
   const last = rows[rows.length - 1];
+  const markers = useProject((p) => p.markers);
+  const range = useStore(loopStore, (s) => s);
   return (
     <>
+      {rows.length > 0 &&
+        [
+          ...markers.map((m) => ({ key: m.id, frame: m.frame, color: "#e9c13a" })),
+          ...(range.in !== null ? [{ key: "in", frame: range.in, color: "#58c4d8" }] : []),
+          ...(range.out !== null ? [{ key: "out", frame: range.out, color: "#58c4d8" }] : []),
+        ].map((line) => (
+          <div
+            key={line.key}
+            style={{
+              position: "absolute",
+              left: scale.frameToX(line.frame),
+              top: rows[0].top,
+              height: last.top + last.height - rows[0].top,
+              borderLeft: `2px dashed ${line.color}`,
+              pointerEvents: "none",
+              zIndex: 3,
+            }}
+          />
+        ))}
       {snapFrame !== null && rows.length > 0 ? (
         <div
           className="ve-snap-line"

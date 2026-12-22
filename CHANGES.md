@@ -1,4 +1,5 @@
-# CHANGES — v1.18.1 → v1.19.0
+# CHANGES — v1.21.0 → v1.22.0
 
-- Export: resolution is a row of buttons again.
-- Zoom and Opacity now change the picture, in preview and export (Zoom 50 = normal, 100 = double).
+- Freeze frame (3 s still at the playhead, main-track videos).
+- Replace clip with another file.
+- Extract audio: not added separately, Detach audio covers it for timeline clips.
