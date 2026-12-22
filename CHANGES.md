@@ -1,4 +1,3 @@
-# CHANGES — v1.16.0 → v1.17.0 (E1, first cut)
+# CHANGES — v1.17.0 → v1.18.0
 
-- Export button records the timeline (cuts and sound) to MP4, or WebM where MP4 is unavailable.
-- Limits: real time, long edge 1280 px, runs on the main thread; no transforms, opacity, filters or effects; demo footage not supported.
+- Full-screen export: resolution, frame rate and quality choices, live preview with progress outline, Save / Share and Download, screen kept awake where supported.

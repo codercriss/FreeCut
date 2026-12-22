@@ -2467,28 +2467,86 @@ html {
   pointer-events: none;
 }
 
-.ve-export-veil {
+.ve-export-screen {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
-  background: rgb(0 0 0 / 75%);
-}
-.ve-export-box {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  width: min(300px, 88vw);
-  padding: 20px;
-  border-radius: 12px;
-  background: #1c1c1f;
+  gap: 16px;
+  padding: calc(env(safe-area-inset-top, 0px) + 56px) 16px 32px;
+  background: #101012;
   color: #eee;
   text-align: center;
 }
-.ve-export-box a,
-.ve-export-box button {
+.ve-export-screen h2,
+.ve-export-screen p {
+  margin: 0;
+}
+.ve-export-screen p {
+  color: #9a9aa0;
+  font-size: 13px;
+}
+.ve-export-x {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 12px;
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+}
+.ve-export-preview {
+  position: relative;
+  flex: none;
+}
+.ve-export-preview[hidden] {
+  display: none;
+}
+.ve-export-preview canvas,
+.ve-export-preview svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ve-export-preview strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  text-shadow: 0 1px 6px #000;
+}
+.ve-export-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(360px, 100%);
+}
+.ve-export-row span {
+  grid-column: 1 / -1;
+  text-align: left;
+  color: #9a9aa0;
+}
+.ve-export-row button {
+  padding: 10px 0;
+  border: 1px solid #333338;
+  border-radius: 8px;
+}
+.ve-export-row button[aria-pressed="true"] {
+  border-color: #58c4d8;
   color: #58c4d8;
-  font-size: 15px;
+}
+.ve-export-main {
+  width: min(360px, 100%);
+  padding: 13px;
+  border-radius: 10px;
+  background: #58c4d8;
+  color: #101012;
+  font-weight: 700;
+}
+.ve-export-screen a {
+  color: #58c4d8;
 }

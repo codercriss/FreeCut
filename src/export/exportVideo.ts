@@ -13,12 +13,23 @@ const TYPES = [
 export const pickType = (supported: (t: string) => boolean): string | undefined =>
   TYPES.find(supported);
 
-/** The project's size, with the long edge capped (phones struggle above 720p) and even numbers. */
-export function exportSize(width: number, height: number, cap = 1280) {
-  const k = Math.min(1, cap / Math.max(width, height));
+export interface ExportOptions {
+  /** The short edge in pixels: 480, 720 or 1080. Never larger than the project. */
+  res: number;
+  fps: number;
+  /** Bits per pixel per frame. */
+  detail: number;
+}
+
+/** The project's shape at the chosen resolution, with even numbers. */
+export function exportSize(width: number, height: number, res: number) {
+  const k = Math.min(1, res / Math.min(width, height));
   const even = (n: number) => Math.round((n * k) / 2) * 2;
   return { width: even(width), height: even(height) };
 }
+
+export const bitrate = (size: { width: number; height: number }, o: ExportOptions) =>
+  Math.round(size.width * size.height * o.fps * o.detail);
 
 /**
  * Basic export (cuts only): play the timeline onto a canvas and record it, in real time. Must be called straight from
@@ -26,6 +37,8 @@ export function exportSize(width: number, height: number, cap = 1280) {
  */
 export async function exportVideo(
   project: Project,
+  canvas: HTMLCanvasElement,
+  options: ExportOptions,
   signal: AbortSignal,
   onProgress: (done: number) => void,
 ): Promise<Blob> {
@@ -33,7 +46,6 @@ export async function exportVideo(
     typeof MediaRecorder === "undefined"
       ? undefined
       : pickType((t) => MediaRecorder.isTypeSupported(t));
-  const canvas = document.createElement("canvas");
   if (!type || !canvas.captureStream) throw new Error("This browser cannot record video.");
   const fps = project.settings.fps;
   const end = Math.max(0, ...project.clips.map((c) => c.start + c.duration));
@@ -86,15 +98,18 @@ export async function exportVideo(
       }
     }
 
-    const size = exportSize(project.settings.width, project.settings.height);
+    const size = exportSize(project.settings.width, project.settings.height, options.res);
     canvas.width = size.width;
     canvas.height = size.height;
     const g = canvas.getContext("2d")!;
     g.fillRect(0, 0, size.width, size.height);
-    const stream = canvas.captureStream(fps);
+    const stream = canvas.captureStream(options.fps);
     out.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     const chunks: Blob[] = [];
-    recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+    recorder = new MediaRecorder(stream, {
+      mimeType: type,
+      videoBitsPerSecond: bitrate(size, options),
+    });
     recorder.ondataavailable = (e) => chunks.push(e.data);
     const stopped = new Promise<void>((resolve, reject) => {
       recorder!.onstop = () => resolve();
