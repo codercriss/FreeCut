@@ -1,3 +1,4 @@
-# CHANGES — v1.15.0 → v1.15.1
+# CHANGES — v1.15.1 → v1.16.0
 
-- Phone: larger level meter (matches the fullscreen icon); track buttons spaced to fit their rows.
+- Phone: pinch and double-tap no longer zoom the page.
+- Track lock: toolbar button for the selected clip’s track.

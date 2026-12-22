@@ -2454,3 +2454,15 @@
   width: 26px;
   height: 20px;
 }
+
+/* no pinch or double-tap zoom of the page */
+html {
+  touch-action: pan-x pan-y;
+}
+.ve-th-lock {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  color: #e9c13a;
+  pointer-events: none;
+}

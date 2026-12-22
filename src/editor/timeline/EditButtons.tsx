@@ -1,4 +1,12 @@
-import { AudioLines, ClipboardCopy, ClipboardPaste, Copy, Trash2 } from "lucide-react";
+import {
+  Lock,
+  LockOpen,
+  AudioLines,
+  ClipboardCopy,
+  ClipboardPaste,
+  Copy,
+  Trash2,
+} from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useControls, useFrame } from "../../engine/playback";
 import { newId } from "../../media/classify";
@@ -10,6 +18,7 @@ import {
   duplicateClips,
   pasteClips,
   removeClips,
+  setTracksLocked,
   splitClip,
 } from "../../store/commands";
 import { useStore } from "../../store/createStore";
@@ -102,6 +111,21 @@ export function EditButtons({ size }: { size: number }) {
     if (store.execute(detachAudio(ids, copies))) flash("Sound moved to the audio track");
   }, [store, controls]);
 
+  const locked = useProject((p) =>
+    p.tracks.some(
+      (t) => t.locked && p.clips.some((c) => c.trackId === t.id && selected.includes(c.id)),
+    ),
+  );
+
+  const toggleLock = () => {
+    const tracks = store
+      .getProject()
+      .clips.filter((c) => editorStore.getState().selectedClipIds.includes(c.id))
+      .map((c) => c.trackId);
+    if (store.execute(setTracksLocked(tracks, !locked)))
+      flash(locked ? "Track unlocked" : "Track locked");
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.altKey) return;
@@ -175,6 +199,20 @@ export function EditButtons({ size }: { size: number }) {
         onClick={detach}
       >
         <AudioLines size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className={`ve-tl-btn${locked ? " active" : ""}`}
+        aria-label="Lock track"
+        aria-pressed={locked}
+        title="Lock or unlock the selected clip's track"
+        disabled={!canDelete}
+        onClick={toggleLock}
+      >
+        {locked ? (
+          <Lock size={size} strokeWidth={1.8} />
+        ) : (
+          <LockOpen size={size} strokeWidth={1.8} />
+        )}
       </button>
       <button
         className="ve-tl-btn"

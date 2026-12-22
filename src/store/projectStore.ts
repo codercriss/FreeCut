@@ -1,6 +1,8 @@
 import type { Project } from "../model/types";
 import { createStore, type Store } from "./createStore";
 import { linked } from "./linkage";
+import { breaksLock } from "./lock";
+import { flash } from "../ui/flash";
 import { prefsStore } from "./prefsStore";
 
 /** A named, pure edit of the project. `apply` must return the SAME object when nothing changes. */
@@ -75,6 +77,10 @@ export function createProjectStore(initial: Project, opts: ProjectStoreOptions =
     const run = prefsStore.getState().link ? linked(cmd) : cmd;
     const applied = run.apply(s.project);
     if (applied === s.project) return false;
+    if (breaksLock(s.project, applied)) {
+      flash("Track is locked");
+      return false;
+    }
     const next = touch(applied);
 
     if (txnDepth > 0) {

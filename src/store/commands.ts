@@ -412,3 +412,15 @@ export const setTrackHidden = (trackId: Id, hidden: boolean): Command => ({
       ? { ...p, tracks: p.tracks.map((t) => (t.id === trackId ? { ...t, hidden } : t)) }
       : p,
 });
+
+/** Lock or unlock tracks. A locked track's clips cannot be changed (see `lock.ts`). */
+export const setTracksLocked = (trackIds: readonly Id[], locked: boolean): Command => ({
+  type: "track.setLocked",
+  label: locked ? "Lock track" : "Unlock track",
+  apply: (p) => {
+    const change = (t: Project["tracks"][number]) => trackIds.includes(t.id) && t.locked !== locked;
+    return p.tracks.some(change)
+      ? { ...p, tracks: p.tracks.map((t) => (change(t) ? { ...t, locked } : t)) }
+      : p;
+  },
+});

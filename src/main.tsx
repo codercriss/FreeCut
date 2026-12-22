@@ -13,3 +13,7 @@ createRoot(root).render(
     </ErrorBoundary>
   </StrictMode>,
 );
+
+// No page zoom: iOS ignores `user-scalable=no`, so cancel its pinch gesture too. The timeline's own pinch still
+// works (it reads touch events).
+document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });

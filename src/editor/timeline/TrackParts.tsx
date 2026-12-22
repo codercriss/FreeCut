@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { useMemo } from "react";
@@ -105,6 +105,7 @@ export function TrackHeads({ rows, rowClass, mobile = false }: HeadsProps) {
         if (track.kind === "main") {
           return (
             <div key={track.id} className={rowClass} style={{ top, height }}>
+              {track.locked && <Lock size={10} className="ve-th-lock" aria-label="Locked" />}
               <button className="ve-th" aria-label="Set cover">
                 <IconCover size={s.cover} strokeWidth={1.6} />
               </button>
@@ -126,6 +127,7 @@ export function TrackHeads({ rows, rowClass, mobile = false }: HeadsProps) {
         if (track.kind === "audio") {
           return (
             <div key={track.id} className={rowClass} style={{ top, height }}>
+              {track.locked && <Lock size={10} className="ve-th-lock" aria-label="Locked" />}
               <button
                 className={`ve-th${track.muted ? " dim" : ""}`}
                 onClick={() => toggleMute(track.id, track.muted)}
@@ -139,6 +141,7 @@ export function TrackHeads({ rows, rowClass, mobile = false }: HeadsProps) {
         }
         return (
           <div key={track.id} className={rowClass} style={{ top, height }}>
+            {track.locked && <Lock size={10} className="ve-th-lock" aria-label="Locked" />}
             <button
               className={`ve-th${track.hidden ? " dim" : ""}`}
               onClick={() => store.execute(setTrackHidden(track.id, !track.hidden))}
