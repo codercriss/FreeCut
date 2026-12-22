@@ -1,4 +1,3 @@
-# CHANGES — v1.10.3 → v1.11.0
+# CHANGES — v1.12.0 (documentation)
 
-- Multi-select: Shift/Ctrl/Cmd-click (desktop), Select toggle (phone).
-- Not done: moving or editing properties of several clips at once, copy / paste.
+Handover, Roadmap, Knowledge_Contribution and README brought up to date. No app code changed; version stays 1.12.0.

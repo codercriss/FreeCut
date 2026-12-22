@@ -193,6 +193,16 @@ export const batch = (type: string, label: string, commands: Command[]): Command
   apply: (p) => commands.reduce((acc, c) => c.apply(acc), p),
 });
 
+/** The first frame at or after `from` where `length` frames fit on the track. */
+const freeStart = (clips: Project["clips"], trackId: Id, from: Frame, length: Frame): Frame =>
+  clips
+    .filter((c) => c.trackId === trackId)
+    .sort((a, b) => a.start - b.start)
+    .reduce(
+      (at, c) => (c.start < at + length && c.start + c.duration > at ? c.start + c.duration : at),
+      from,
+    );
+
 const cloneClip = (c: Clip): Clip => JSON.parse(JSON.stringify(c)) as Clip; // a clip is plain data
 
 /**
@@ -301,17 +311,58 @@ export const duplicateClips = (
             : c,
         );
       } else {
-        const others = clips
-          .filter((c) => c.trackId === src.trackId)
-          .sort((a, b) => a.start - b.start);
-        for (const c of others) {
-          if (c.start < start + src.duration && c.start + c.duration > start) {
-            start = c.start + c.duration;
-          }
-        }
+        start = freeStart(clips, src.trackId, start, src.duration);
       }
       clips = [...clips, { ...cloneClip(src), id: newIds[i], start }];
     });
+    return clips === p.clips ? p : { ...p, clips };
+  },
+});
+
+/**
+ * Paste copied clips at frame `at`, keeping their spacing. On the MAIN track with the magnet (`ripple`) they go in
+ * as one block (after a clip the playhead is inside, never cutting it) and later clips move right. Elsewhere each
+ * takes the first free space. Clips whose track or media no longer exists are skipped.
+ */
+export const pasteClips = (
+  copied: Project["clips"],
+  newIds: readonly Id[],
+  at: Frame,
+  ripple: boolean,
+): Command => ({
+  type: "clip.paste",
+  label: "Paste",
+  apply: (p) => {
+    const first = Math.min(...copied.map((c) => c.start));
+    const insert = new Map<Id, Frame>(); // main track → where the next pasted clip goes
+    let clips = p.clips;
+    [...copied]
+      .map((c, i) => ({ c, id: newIds[i] }))
+      .sort((a, b) => a.c.start - b.c.start)
+      .forEach(({ c, id }) => {
+        const track = p.tracks.find((t) => t.id === c.trackId);
+        if (!track || !p.assets.some((a) => a.id === c.assetId)) return;
+        if (clips.some((x) => x.id === id)) return;
+        let start = at + c.start - first;
+        if (ripple && track.kind === "main") {
+          let point = insert.get(track.id);
+          if (point === undefined) {
+            const onTrack = clips.filter((x) => x.trackId === track.id);
+            const under = onTrack.find((x) => x.start < at && x.start + x.duration > at);
+            const end = Math.max(0, ...onTrack.map((x) => x.start + x.duration));
+            point = under ? under.start + under.duration : Math.min(at, end);
+          }
+          const from = point;
+          clips = clips.map((x) =>
+            x.trackId === track.id && x.start >= from ? { ...x, start: x.start + c.duration } : x,
+          );
+          start = from;
+          insert.set(track.id, from + c.duration);
+        } else {
+          start = freeStart(clips, track.id, start, c.duration);
+        }
+        clips = [...clips, { ...cloneClip(c), id, start }];
+      });
     return clips === p.clips ? p : { ...p, clips };
   },
 });

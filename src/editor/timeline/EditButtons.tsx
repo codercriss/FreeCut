@@ -1,14 +1,15 @@
-import { Copy, Trash2 } from "lucide-react";
+import { ClipboardCopy, ClipboardPaste, Copy, Trash2 } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useControls, useFrame } from "../../engine/playback";
 import { newId } from "../../media/classify";
 import { splitTargets } from "../../model/selectors";
-import { batch, duplicateClips, removeClips, splitClip } from "../../store/commands";
+import { batch, duplicateClips, pasteClips, removeClips, splitClip } from "../../store/commands";
 import { useStore } from "../../store/createStore";
-import { editorStore, setSelection } from "../../store/editorStore";
+import { editorStore, setClipboard, setSelection } from "../../store/editorStore";
 import { prefsStore } from "../../store/prefsStore";
 import { useProject, useProjectStore } from "../../store/ProjectContext";
 import { IconSplit } from "../../ui/icons";
+import { flash } from "../../ui/flash";
 import { isTyping } from "../shortcuts";
 
 /**
@@ -59,6 +60,29 @@ export function EditButtons({ size }: { size: number }) {
       setSelection(copies);
   }, [store, controls]);
 
+  const hasClipboard = useStore(editorStore, (s) => s.clipboard.length > 0);
+
+  const copy = useCallback(() => {
+    const ids = editorStore.getState().selectedClipIds;
+    const clips = store.getProject().clips.filter((c) => ids.includes(c.id));
+    if (clips.length === 0) return false;
+    setClipboard(clips);
+    flash(clips.length === 1 ? "Clip copied" : `${clips.length} clips copied`);
+    return true;
+  }, [store]);
+
+  const paste = useCallback(() => {
+    const { clipboard } = editorStore.getState();
+    if (clipboard.length === 0) return false;
+    const at = Math.floor(controls.liveFrame());
+    controls.pause();
+    const ids = clipboard.map(() => newId("clip"));
+    if (store.execute(pasteClips(clipboard, ids, at, prefsStore.getState().magnet)))
+      setSelection(ids.filter((id) => store.getProject().clips.some((c) => c.id === id)));
+    else flash("Nothing to paste here");
+    return true;
+  }, [store, controls]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.altKey) return;
@@ -66,6 +90,11 @@ export function EditButtons({ size }: { size: number }) {
         if (e.key.toLowerCase() === "d" && !e.shiftKey) {
           e.preventDefault(); // the browser's "bookmark" key
           if (!e.repeat) duplicate();
+        }
+        const k = e.key.toLowerCase();
+        if (!e.shiftKey && !e.repeat && (k === "c" || k === "v")) {
+          // only take over the browser's copy / paste when there is a clip to act on
+          if (k === "c" ? copy() : paste()) e.preventDefault();
         }
         return;
       }
@@ -79,7 +108,7 @@ export function EditButtons({ size }: { size: number }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [split, remove, duplicate]);
+  }, [split, remove, duplicate, copy, paste]);
 
   return (
     <>
@@ -100,6 +129,24 @@ export function EditButtons({ size }: { size: number }) {
         onClick={duplicate}
       >
         <Copy size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Copy"
+        title="Copy the selected clips (Ctrl/Cmd+C)"
+        disabled={!canDelete}
+        onClick={copy}
+      >
+        <ClipboardCopy size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Paste"
+        title="Paste at the playhead (Ctrl/Cmd+V)"
+        disabled={!hasClipboard}
+        onClick={paste}
+      >
+        <ClipboardPaste size={size} strokeWidth={1.8} />
       </button>
       <button
         className="ve-tl-btn"

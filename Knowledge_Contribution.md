@@ -593,6 +593,11 @@ Reported on the iPhone: sound smooth (also with the silent switch on), a video w
 #### 1.4.2 scrub-then-Play fix — verified on the owner's iPhone   (2026-11-12 · device-verified)
 The 1.4.1 retest surfaced one iOS-specific bug the sandbox could only reason about: after **scrubbing the timeline, tapping Play produced sound with no picture**. The fix (1.4.2): never call `play()` until the in-flight seek has completed, start playback exactly at the playhead, and a 750 ms stall watchdog (max 2 restarts) for the cases observation can't reach. Owner's retest (2026-11-12): **scrub, then Play — the picture appears. ✔** The reasoning path that produced the fix (WebKit's seek/`play()` semantics + a watchdog net) held up on the real device; the fix is unchanged in 1.4.5/1.4.6, so the result carries. *Still open on the device:* heavy-clip (1080p/4K, 60 fps) Playback-check numbers, and the red End-to-end CI jobs' log (N40).
 
+### L-073 — iPhone preview froze (sound kept playing) when Play followed a scrub on a freshly opened app   (2026-12-22 · player · iOS 16 · **confirmed fixed by the owner on iPhone X**)
+- **Symptom:** only after scrubbing before the video had ever played; also at split / duplicate cuts. Not seen on the Android phones after 1.10.2.
+- **Fix:** 1.10.3 plays and immediately pauses each muted video on load (iOS only), and skips the loading grace there. 1.10.1 (wait while loading) and 1.10.2 (restart a picture that stops mid-play) stay in.
+- **Caveat:** the cause is inferred; it was never reproduced here and no test covers the iOS path.
+
 ---
 
 ## B4. Glossary

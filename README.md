@@ -61,7 +61,7 @@ browser does** — and installs to a phone's Home Screen like an app.
 | **Undo / redo** | ✅ | Every edit is one undoable step. |
 | **Autosave** | ✅ | Saved continuously on the device, with a truthful save indicator. |
 | **Installable & offline** | ✅ | Add to Home Screen; iOS-specific fixes included. |
-| Multi-select, duplicate, copy/paste | ⬜ | Next up. |
+| **Duplicate · Multi-select · Copy / paste** | ✅ | Ctrl/Cmd+D, C, V; Shift/Ctrl/Cmd-click, or the Select button on a phone. |
 | Overlay as a real overlay (size, position) | ⬜ | A clip on the overlay track currently *replaces* the main picture; the player shows one picture at a time. |
 | Properties panel (filters, zoom, opacity, blend…) | 🎨 | Values are stored in the project but not applied to the picture yet. |
 | Text · Stickers · Effects · Transitions · Filters | 🎨 | Designed screens, no engine yet. |
@@ -213,8 +213,8 @@ docs/           screenshots
 | 1a | Real media: import, library, thumbnails, persistence | ✅ |
 | 1b | Real playback with sound; keeping picture and sound in step | ✅ |
 | 1c | Several projects, proxies for very heavy clips, storage manager | ⬜ |
-| **2** | **Timeline editing core** — split, delete, trim, move, between tracks, magnet, snapping | 🟡 **in progress** |
-| | *Still to do in 2:* multi-select, duplicate, copy/paste, linkage (a video and its sound move together) | |
+| **2** | **Timeline editing core** — split, delete, trim, move, between tracks, magnet, snapping, multi-select, duplicate, copy/paste | 🟡 **in progress** |
+| | *Still to do in 2:* linkage (a video and its sound move together) | |
 | E1 | A first, simple **export to a playable video file** | ⬜ |
 | 3 | Properties and animation: transform, speed, keyframes, masks | ⬜ |
 | 4 | Effects engine: filters, adjustments, effects, transitions | ⬜ |
