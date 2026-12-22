@@ -1,3 +1,5 @@
+import { DesktopExtras } from "./DesktopExtras";
+import { TrackManager } from "./TrackManager";
 import { ClipTools } from "./ClipTools";
 import { RangeButtons } from "./RangeButtons";
 import { clipsFrom } from "../../model/select";
@@ -251,6 +253,17 @@ export function EditButtons({ size }: { size: number }) {
       >
         <ArrowRightToLine size={size} strokeWidth={1.8} />
       </button>
+      <DesktopExtras
+        size={size}
+        actions={[
+          ["Split", split],
+          ["Duplicate", duplicate],
+          ["Copy", copy],
+          ["Paste", paste],
+          ["Delete", remove],
+        ]}
+      />
+      <TrackManager size={size} />
       <ClipTools size={size} />
       <RangeButtons size={size} store={store} newMarkerId={newMarkerId} />
       <button

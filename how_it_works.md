@@ -18,6 +18,8 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Select all / forward** (`model/select.ts`): Ctrl/Cmd+A, with Shift for “from the playhead”. Locked tracks are skipped.
 - **Loop, in/out, markers** (`engine/loop.ts`): the playback tick jumps back at the out point; markers are saved in the project, in/out are not.
 - **Freeze frame** saves the frame as an image asset, then inserts it for 3 s. **Replace** imports a file and swaps the clip’s asset.
+- **Tracks** (toolbar panel): add, delete, reorder, solo. Solo affects sound only.
+- **Mouse tools** (`timeline/DesktopExtras.tsx`): drag-box selection, right-click clip menu, shortcuts list (?).
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 

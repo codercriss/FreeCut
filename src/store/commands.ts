@@ -510,3 +510,57 @@ export const replaceClipAsset = (clipId: Id, assetId: Id, ripple: boolean): Comm
     return { ...p, clips };
   },
 });
+
+/** Add an empty overlay track (on top) or audio track (at the bottom). */
+export const addTrack = (kind: "overlay" | "audio", id: Id): Command => ({
+  type: "track.add",
+  label: "Add track",
+  apply: (p) => {
+    const count = p.tracks.filter((t) => t.kind === kind).length;
+    const name = `${kind === "audio" ? "Audio" : "Overlay"} ${count + 1}`;
+    const track = { id, kind, name, muted: false, locked: false, hidden: false };
+    return { ...p, tracks: kind === "audio" ? [...p.tracks, track] : [track, ...p.tracks] };
+  },
+});
+
+/** Delete an overlay or audio track with its clips. The main track and locked tracks stay. */
+export const removeTrack = (trackId: Id): Command => ({
+  type: "track.remove",
+  label: "Delete track",
+  apply: (p) => {
+    const track = p.tracks.find((t) => t.id === trackId);
+    if (!track || track.kind === "main" || track.locked) return p;
+    const gone = new Set(p.clips.filter((c) => c.trackId === trackId).map((c) => c.linkId));
+    gone.delete(undefined);
+    const clips = p.clips
+      .filter((c) => c.trackId !== trackId)
+      // unlink the partners, so Linkage does not delete them too
+      .map((c) => (gone.has(c.linkId) ? { ...c, linkId: undefined } : c));
+    return { ...p, tracks: p.tracks.filter((t) => t.id !== trackId), clips };
+  },
+});
+
+/** Swap a track with its neighbour of the same kind (-1 is up). */
+export const moveTrack = (trackId: Id, by: -1 | 1): Command => ({
+  type: "track.move",
+  label: "Move track",
+  apply: (p) => {
+    const i = p.tracks.findIndex((t) => t.id === trackId);
+    const a = p.tracks[i];
+    const b = p.tracks[i + by];
+    if (!a || !b || a.kind !== b.kind) return p;
+    const tracks = [...p.tracks];
+    tracks[i] = b;
+    tracks[i + by] = a;
+    return { ...p, tracks };
+  },
+});
+
+export const toggleSolo = (trackId: Id): Command => ({
+  type: "track.solo",
+  label: "Solo",
+  apply: (p) => ({
+    ...p,
+    tracks: p.tracks.map((t) => (t.id === trackId ? { ...t, solo: !t.solo } : t)),
+  }),
+});

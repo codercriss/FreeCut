@@ -64,6 +64,8 @@ export interface Track {
   muted: boolean;
   locked: boolean;
   hidden: boolean;
+  /** While any track is soloed, only soloed tracks are heard. */
+  solo?: boolean;
 }
 
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten";

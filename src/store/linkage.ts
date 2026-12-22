@@ -20,7 +20,7 @@ export function followLinks(before: Project, after: Project): Project | null {
     for (const mate of before.clips) {
       const current = now.get(mate.id);
       if (mate.id === was.id || mate.linkId !== was.linkId) continue;
-      if (!current || !sameTiming(mate, current)) continue; // the edit already dealt with it
+      if (!current || !sameTiming(mate, current) || current.linkId !== mate.linkId) continue; // the edit already dealt with it
       if (!is) {
         clips = clips.filter((c) => c.id !== mate.id);
         continue;

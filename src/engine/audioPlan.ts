@@ -36,7 +36,8 @@ export function planAudio(project: Project, fromFrame: number): AudioPlan {
   for (const clip of project.clips) {
     const track = trackById(project, clip.trackId);
     const asset = assetById(project, clip.assetId);
-    if (!track || track.muted || !asset) continue;
+    if (!track || track.muted || (!track.solo && project.tracks.some((t) => t.solo)) || !asset)
+      continue;
     if (clip.detached && track.kind !== "audio") continue;
     if (asset.kind === "image" || asset.source.type !== "stored") continue;
     if (!(clip.speed > 0)) continue;
