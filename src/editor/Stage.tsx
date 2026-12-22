@@ -488,7 +488,15 @@ export function Stage({ frame }: { frame: number }) {
   const look = clipLook(clip);
   return (
     <div className="ve-video">
-      <div className="ve-look" style={{ transform: `scale(${look.scale})`, opacity: look.opacity }}>
+      <div
+        className="ve-look"
+        style={{
+          transform: `scale(${look.scale})`,
+          opacity: look.opacity,
+          // ease slider changes while paused; during playback a cut must change at once
+          transition: playing ? "none" : "transform 0.3s var(--ve-spring), opacity 0.2s",
+        }}
+      >
         {scene && <Scene id={scene} />}
         {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
         {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}

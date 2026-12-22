@@ -1,5 +1,5 @@
 import { BoxSelect, MoreHorizontal, Pencil } from "lucide-react";
-import { ToolMenu } from "./ToolMenu";
+import { ToolGroup } from "./ToolGroup";
 import { CutTools } from "./CutTools";
 import { DesktopExtras } from "./DesktopExtras";
 import { TrackManager } from "./TrackManager";
@@ -199,7 +199,7 @@ export function EditButtons({ size }: { size: number }) {
       >
         <Trash2 size={size} strokeWidth={1.8} />
       </button>
-      <ToolMenu label="Edit tools" icon={<Pencil size={size} strokeWidth={1.8} />}>
+      <ToolGroup label="Edit" icon={<Pencil size={size} strokeWidth={1.8} />}>
         <button
           className="ve-tl-btn"
           aria-label="Duplicate"
@@ -252,8 +252,8 @@ export function EditButtons({ size }: { size: number }) {
             <LockOpen size={size} strokeWidth={1.8} />
           )}
         </button>
-      </ToolMenu>
-      <ToolMenu label="Select" icon={<BoxSelect size={size} strokeWidth={1.8} />}>
+      </ToolGroup>
+      <ToolGroup label="Select" icon={<BoxSelect size={size} strokeWidth={1.8} />}>
         <button
           className="ve-tl-btn"
           aria-label="Select all"
@@ -270,8 +270,8 @@ export function EditButtons({ size }: { size: number }) {
         >
           <ArrowRightToLine size={size} strokeWidth={1.8} />
         </button>
-      </ToolMenu>
-      <ToolMenu label="More" icon={<MoreHorizontal size={size} strokeWidth={1.8} />}>
+      </ToolGroup>
+      <ToolGroup label="More" icon={<MoreHorizontal size={size} strokeWidth={1.8} />}>
         <RangeButtons size={size} store={store} newMarkerId={newMarkerId} />
         <TrackManager size={size} />
         <DesktopExtras
@@ -284,7 +284,7 @@ export function EditButtons({ size }: { size: number }) {
             ["Delete", remove],
           ]}
         />
-      </ToolMenu>
+      </ToolGroup>
     </>
   );
 }
