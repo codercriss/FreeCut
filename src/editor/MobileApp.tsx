@@ -67,6 +67,7 @@ function MobilePlayer() {
         </div>
       </div>
       <div className="ve-mob-ctrl">
+        <LevelMeter className="ve-mob-meter" />
         <div className="ve-mob-time">
           <span className="now">{timecode(frame, fps)}</span>
           <span className="sep">/</span>
@@ -80,7 +81,6 @@ function MobilePlayer() {
           )}
         </button>
         <div className="ve-mob-ctrl-right">
-          <LevelMeter className="ve-mob-meter" />
           <button aria-label="Undo" disabled={!canUndo} onClick={undo}>
             <Undo2 size={18} strokeWidth={1.8} />
           </button>

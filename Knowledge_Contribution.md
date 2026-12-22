@@ -598,6 +598,10 @@ The 1.4.1 retest surfaced one iOS-specific bug the sandbox could only reason abo
 - **Fix:** 1.10.3 plays and immediately pauses each muted video on load (iOS only), and skips the loading grace there. 1.10.1 (wait while loading) and 1.10.2 (restart a picture that stops mid-play) stay in.
 - **Caveat:** the cause is inferred; it was never reproduced here and no test covers the iOS path.
 
+### L-074 — Linked clips are followed in one place   (2026-12-22 · editing · confirmed by the owner)
+- `execute` wraps each command in `linked()`, which carries timing changes and deletes to the partner, so commands need not know about links.
+- **Gotcha:** split must give the right halves a new `linkId`, or all four pieces would move together; duplicate and paste drop it.
+
 ---
 
 ## B4. Glossary

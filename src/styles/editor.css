@@ -2418,3 +2418,8 @@
   box-shadow: 0 0 6px rgba(255, 210, 63, 0.75);
   pointer-events: none;
 }
+
+/* phone: the level meter sits at the left end, before the time */
+.ve-meter.ve-mob-meter {
+  margin: 0 8px 0 0;
+}
