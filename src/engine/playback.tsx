@@ -34,6 +34,8 @@ export interface Controls {
   toggle: () => void;
   pause: () => void;
   seek: (frame: Frame) => void;
+  /** While playing: start sound and clock again here, waiting for the picture. */
+  restart: () => void;
   /** Left/right meter levels, 0–100; [0, 0] when there is no sound. Cheap enough to read every frame. */
   levels: () => [number, number];
   /** The playhead right now, read straight from the clock (the `frame` state is only refreshed ~30× a second). */
@@ -208,6 +210,11 @@ export function PlaybackProvider({
         // A "seek" within a couple of frames of the playhead is just rounding (e.g. a scroll position), not a jump.
         const jumped = Math.abs(next - frameRef.current) > 2;
         if (playingRef.current && jumped) transport.begin(next, performance.now(), false);
+      },
+      restart: () => {
+        if (!playingRef.current) return;
+        const now = performance.now();
+        transport.begin(transport.peek(now), now, true);
       },
       levels: () => engine?.levels() ?? [0, 0],
       liveFrame: () => (playingRef.current ? transport.peek(performance.now()) : frameRef.current),

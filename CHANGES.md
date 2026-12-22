@@ -1,5 +1,5 @@
-# CHANGES — v1.27.0 → v1.28.0
+# CHANGES — v1.28.1 → v1.29.0
 
-- Set cover saves the picture at the playhead as an image.
-- Preview axis (mouse only) previews the hovered frame.
-- Taller tracks toggle (More menu; not remembered after reload).
+- Preview: at jumps (non-continuous cuts, other files, loop) sound and clock wait for the picture.
+- Export: recording and sound pause while a video is being positioned.
+- **Not reproduced on a device**; please confirm.

@@ -129,7 +129,32 @@ export async function exportVideo(
     }
     recorder.start(1000);
 
-    let shown = "";
+    let shown: HTMLVideoElement | undefined;
+    let holding = false;
+    /** Stop the clock, sound and recording until the video really shows the wanted place. */
+    const settle = async (v: HTMLVideoElement, want: number) => {
+      holding = true;
+      if (recorder!.state === "recording") recorder!.pause();
+      await audio.suspend();
+      const next = (event: string) =>
+        new Promise<void>((done) => {
+          v.addEventListener(event, () => done(), { once: true });
+          setTimeout(done, 3000);
+        });
+      v.pause();
+      if (Math.abs(v.currentTime - want) > 0.02) {
+        const sought = next("seeked");
+        v.currentTime = want;
+        await sought;
+      }
+      const playing = next("playing");
+      void v.play().catch(() => undefined);
+      await playing;
+      if (signal.aborted || recorder!.state === "inactive") return;
+      await audio.resume();
+      recorder!.resume();
+      holding = false;
+    };
     await new Promise<void>((resolve, reject) => {
       const draw = () => {
         if (signal.aborted) return reject(new Error("Export cancelled."));
@@ -147,13 +172,14 @@ export async function exportVideo(
         if (clip && v) {
           const want = (clip.sourceIn + (frame - clip.start) * clip.speed) / fps;
           v.playbackRate = clip.speed;
-          if (!v.seeking && (shown !== clip.id || Math.abs(v.currentTime - want) > 0.25))
-            v.currentTime = want;
-          if (v.paused) void v.play().catch(() => undefined);
+          // a different video, or another part of this one: wait for it instead of letting sound run ahead
+          if (!holding && (v !== shown || Math.abs(v.currentTime - want) > 0.3))
+            void settle(v, want).catch(() => undefined);
+          else if (!holding && v.paused) void v.play().catch(() => undefined);
           [source, w, h] = [v, v.videoWidth, v.videoHeight];
         }
         // while a video is still seeking, keep the last picture instead of flashing black
-        if (!v || (!v.seeking && v.readyState >= 2)) {
+        if (!holding && (!v || (!v.seeking && v.readyState >= 2))) {
           g.fillStyle = "#000";
           g.fillRect(0, 0, size.width, size.height);
           if (source && w && h) {
@@ -164,7 +190,7 @@ export async function exportVideo(
             g.globalAlpha = 1;
           }
         }
-        shown = clip?.id ?? "";
+        shown = v;
         onProgress(frame / end);
         requestAnimationFrame(draw);
       };

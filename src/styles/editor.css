@@ -2799,7 +2799,7 @@ html {
   opacity: 0.35;
 }
 
-/* touch screens: every pop-up is a panel at the bottom (the export screen stays full screen) */
+/* touch screens: dialogs are panels at the bottom (the export screen stays full screen) */
 @media (pointer: coarse) {
   .ve-dialog-back.ve-dialog-back,
   .ve-tracks.ve-tracks,
@@ -2812,8 +2812,7 @@ html {
   }
   .ve-dialog-back > .ve-dialog,
   .ve-tracks > div,
-  .ve-export-confirm > div,
-  .ve-toolmenu.ve-toolmenu {
+  .ve-export-confirm > div {
     box-sizing: border-box;
     width: 100%;
     max-width: 560px;
@@ -2823,13 +2822,11 @@ html {
     border-radius: 16px 16px 0 0;
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
+  /* tool menus stay drop-downs beside their button, as wide as the screen */
   .ve-toolmenu.ve-toolmenu {
-    left: 0 !important;
-    right: 0;
-    top: auto !important;
-    bottom: 0 !important;
-    max-height: 60vh !important;
-    margin: 0 auto;
-    box-shadow: 0 -8px 32px rgb(0 0 0 / 60%);
+    box-sizing: border-box;
+    left: env(safe-area-inset-left, 0px) !important;
+    right: env(safe-area-inset-right, 0px);
+    width: auto;
   }
 }

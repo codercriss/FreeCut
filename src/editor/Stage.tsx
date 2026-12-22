@@ -2,7 +2,7 @@ import { clipLook } from "../model/look";
 import { useEffect, useRef, useState } from "react";
 import { SeekLead, decideDrift, newDriftState, type DriftState } from "../engine/drift";
 import { diagCount, diagDrift, diagEvent, diagFirstPicture, setDiagProbe } from "../engine/diag";
-import { useLiveFrame, usePlaying } from "../engine/playback";
+import { useControls, useLiveFrame, usePlaying } from "../engine/playback";
 import { videoSync } from "../engine/videoSync";
 import { isBlankPixels } from "../media/poster";
 import { useMediaUrl, usePosterUrl } from "../media/useMediaUrl";
@@ -66,6 +66,8 @@ interface StageVideoProps {
   speed?: number;
   /** Called once per start, when the video is really moving, with its time in seconds (see `videoSync`). */
   onMoving?: (videoTimeSec: number) => void;
+  /** Changes when playback must be started again at a jump. */
+  turn?: number;
   /** Where the video should be right now, read from the live clock (so following does not wait for a re-render). */
   liveTime?: () => number;
 }
@@ -118,6 +120,7 @@ export function StageVideo({
   playing = false,
   speed = 1,
   onMoving,
+  turn,
   liveTime,
 }: StageVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -350,7 +353,7 @@ export function StageVideo({
       cancel();
       v.pause();
     };
-  }, [playing]);
+  }, [playing, turn]);
 
   // A live line for the diagnostics panel about this video element (read only while the panel is on).
   useEffect(() => {
@@ -464,6 +467,24 @@ export function Stage({ frame }: { frame: number }) {
     const at = clip.start + (videoSec * fps - clip.sourceIn) / clip.speed;
     videoSync.reportMoving(at, performance.now());
   };
+  // Where the picture must jump during playback (a cut to another part or file, or a loop), do what pause + play
+  // does: hold the clock and sound at that frame, and start the video again from there.
+  const source =
+    clip && asset?.kind === "video"
+      ? `${asset.id}|${clip.speed}|${Math.round(clip.sourceIn - clip.start * clip.speed)}`
+      : "";
+  const controls = useControls();
+  const [turn, setTurn] = useState(0);
+  const last = useRef({ source, frame, playing });
+  useEffect(() => {
+    const was = last.current;
+    last.current = { source, frame, playing };
+    if (!playing || !was.playing) return;
+    if ((source && source !== was.source) || frame < was.frame - 2) {
+      setTurn((t) => t + 1);
+      controls.restart();
+    }
+  }, [source, frame, playing, controls]);
   const look = clipLook(clip);
   return (
     <div className="ve-video">
@@ -478,6 +499,7 @@ export function Stage({ frame }: { frame: number }) {
             timeSec={stageTime(clip, frame, fps)}
             alwaysShow={!poster}
             playing={playing}
+            turn={turn}
             speed={clip.speed}
             onMoving={reportMoving}
             liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
