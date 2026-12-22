@@ -402,3 +402,13 @@ export const detachAudio = (clipIds: readonly Id[], newIds: readonly Id[]): Comm
       return { ...acc, clips: [...clips, sound] };
     }, p),
 });
+
+/** Show or hide a track's picture in the preview. */
+export const setTrackHidden = (trackId: Id, hidden: boolean): Command => ({
+  type: "track.setHidden",
+  label: hidden ? "Hide track" : "Show track",
+  apply: (p) =>
+    p.tracks.some((t) => t.id === trackId && t.hidden !== hidden)
+      ? { ...p, tracks: p.tracks.map((t) => (t.id === trackId ? { ...t, hidden } : t)) }
+      : p,
+});

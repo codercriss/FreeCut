@@ -1,4 +1,4 @@
-# CHANGES — v1.14.0 → v1.14.1
+# CHANGES — v1.14.1 → v1.15.0
 
-- Phone: sound level meter moved to the left end, before the timestamp.
-- Docs brought up to date for detach audio and linkage.
+- Phone: current and total time are stacked so the level meter clears the Play button.
+- Overlay tracks: hide and mute buttons.

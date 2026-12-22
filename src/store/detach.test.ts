@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planAudio } from "../engine/audioPlan";
 import type { Project } from "../model/types";
-import { detachAudio } from "./commands";
+import { detachAudio, setTrackHidden } from "./commands";
 
 const project = {
   settings: { fps: 30 },
@@ -20,5 +20,13 @@ describe("detachAudio", () => {
   });
   it("does nothing a second time", () => {
     expect(detachAudio(["a"], ["y"]).apply(after)).toBe(after);
+  });
+});
+
+describe("setTrackHidden", () => {
+  it("hides a track, and does nothing if it already is", () => {
+    const hidden = setTrackHidden("m", true).apply(project);
+    expect(hidden.tracks[0].hidden).toBe(true);
+    expect(setTrackHidden("m", true).apply(hidden)).toBe(hidden);
   });
 });

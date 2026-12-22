@@ -1,8 +1,9 @@
+import { Eye, EyeOff } from "lucide-react";
 import type { MouseEvent } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { useMemo } from "react";
 import type { Asset, Clip, Id } from "../../model/types";
-import { setTrackMuted } from "../../store/commands";
+import { setTrackHidden, setTrackMuted } from "../../store/commands";
 import { useProjectStore } from "../../store/ProjectContext";
 import { IconAudioTrack, IconCover } from "../../ui/icons";
 import { AudioClip, VideoClip } from "./Clips";
@@ -136,7 +137,34 @@ export function TrackHeads({ rows, rowClass, mobile = false }: HeadsProps) {
             </div>
           );
         }
-        return null; // overlay tracks get controls in Phase 2
+        return (
+          <div key={track.id} className={rowClass} style={{ top, height }}>
+            <button
+              className={`ve-th${track.hidden ? " dim" : ""}`}
+              onClick={() => store.execute(setTrackHidden(track.id, !track.hidden))}
+              aria-label="Hide overlay track"
+              aria-pressed={track.hidden}
+            >
+              {track.hidden ? (
+                <EyeOff size={s.vol} strokeWidth={1.7} />
+              ) : (
+                <Eye size={s.vol} strokeWidth={1.7} />
+              )}
+            </button>
+            <button
+              className={`ve-th${track.muted ? " dim" : ""}`}
+              onClick={() => toggleMute(track.id, track.muted)}
+              aria-label="Mute overlay track"
+              aria-pressed={track.muted}
+            >
+              {track.muted ? (
+                <VolumeX size={s.vol} strokeWidth={1.7} />
+              ) : (
+                <Volume2 size={s.vol} strokeWidth={1.7} />
+              )}
+            </button>
+          </div>
+        );
       })}
     </>
   );
