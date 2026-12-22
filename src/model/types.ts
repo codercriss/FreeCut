@@ -106,6 +106,10 @@ export interface Clip {
   id: Id;
   trackId: Id;
   assetId: Id;
+  /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
+  detached?: boolean;
+  /** Clips with the same `linkId` are a pair: with Linkage on they move, trim, split and delete together. */
+  linkId?: string;
   /** Timeline position of the clip's first frame. */
   start: Frame;
   /** Length on the timeline, in frames. */

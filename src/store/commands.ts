@@ -224,6 +224,7 @@ export const splitClip = (clipId: Id, atFrame: Frame, newClipId: Id): Command =>
     const second: Clip = {
       ...cloneClip(clip),
       id: newClipId,
+      linkId: clip.linkId && `${clip.linkId}/${atFrame}`, // the two right halves pair up with each other
       start: atFrame,
       duration: end - atFrame,
       // source frames used by the first piece = its timeline length × speed (kept whole: the model is in whole frames)
@@ -313,7 +314,7 @@ export const duplicateClips = (
       } else {
         start = freeStart(clips, src.trackId, start, src.duration);
       }
-      clips = [...clips, { ...cloneClip(src), id: newIds[i], start }];
+      clips = [...clips, { ...cloneClip(src), id: newIds[i], start, linkId: undefined }];
     });
     return clips === p.clips ? p : { ...p, clips };
   },
@@ -361,8 +362,43 @@ export const pasteClips = (
         } else {
           start = freeStart(clips, track.id, start, c.duration);
         }
-        clips = [...clips, { ...cloneClip(c), id, start }];
+        clips = [...clips, { ...cloneClip(c), id, start, linkId: undefined }];
       });
     return clips === p.clips ? p : { ...p, clips };
   },
+});
+
+/** Can this clip's sound be moved to its own clip? An imported video, not yet detached, with room below it. */
+export const canDetach = (p: Project, clipId: Id): boolean => {
+  const clip = p.clips.find((c) => c.id === clipId);
+  const asset = clip && p.assets.find((a) => a.id === clip.assetId);
+  const audio = p.tracks.find((t) => t.kind === "audio");
+  if (!clip || !asset || !audio || clip.detached) return false;
+  if (asset.kind !== "video" || asset.source.type !== "stored" || clip.trackId === audio.id)
+    return false;
+  return freeStart(p.clips, audio.id, clip.start, clip.duration) === clip.start;
+};
+
+/** Move each clip's sound to the audio track, lined up with its picture. `newIds[i]` goes with `clipIds[i]`. */
+export const detachAudio = (clipIds: readonly Id[], newIds: readonly Id[]): Command => ({
+  type: "clip.detachAudio",
+  label: "Detach audio",
+  apply: (p) =>
+    clipIds.reduce((acc, id, i) => {
+      if (!canDetach(acc, id) || acc.clips.some((c) => c.id === newIds[i])) return acc;
+      const source = acc.clips.find((c) => c.id === id) as Clip;
+      const trackId = acc.tracks.find((t) => t.kind === "audio")!.id;
+      const sound: Clip = {
+        ...cloneClip(source),
+        id: newIds[i],
+        trackId,
+        filter: null,
+        effects: [],
+        linkId: newIds[i],
+      };
+      const clips = acc.clips.map((c) =>
+        c.id === id ? { ...c, detached: true, linkId: newIds[i] } : c,
+      );
+      return { ...acc, clips: [...clips, sound] };
+    }, p),
 });

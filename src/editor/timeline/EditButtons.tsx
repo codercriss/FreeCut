@@ -1,15 +1,24 @@
-import { ClipboardCopy, ClipboardPaste, Copy, Trash2 } from "lucide-react";
+import { AudioLines, ClipboardCopy, ClipboardPaste, Copy, Trash2 } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useControls, useFrame } from "../../engine/playback";
 import { newId } from "../../media/classify";
 import { splitTargets } from "../../model/selectors";
-import { batch, duplicateClips, pasteClips, removeClips, splitClip } from "../../store/commands";
+import {
+  batch,
+  canDetach,
+  detachAudio,
+  duplicateClips,
+  pasteClips,
+  removeClips,
+  splitClip,
+} from "../../store/commands";
 import { useStore } from "../../store/createStore";
 import { editorStore, setClipboard, setSelection } from "../../store/editorStore";
 import { prefsStore } from "../../store/prefsStore";
 import { useProject, useProjectStore } from "../../store/ProjectContext";
 import { IconSplit } from "../../ui/icons";
 import { flash } from "../../ui/flash";
+import { withPartners } from "../../store/linkage";
 import { isTyping } from "../shortcuts";
 
 /**
@@ -31,7 +40,8 @@ export function EditButtons({ size }: { size: number }) {
 
   const split = useCallback(() => {
     const at = Math.floor(controls.liveFrame()); // read before pausing: the exact frame under the playhead
-    const ids = splitTargets(store.getProject(), editorStore.getState().selectedClipIds, at);
+    let ids = splitTargets(store.getProject(), editorStore.getState().selectedClipIds, at);
+    if (prefsStore.getState().link) ids = withPartners(store.getProject(), ids);
     if (ids.length === 0) return;
     controls.pause();
     const commands = ids.map((id) => splitClip(id, at, newId("clip")));
@@ -81,6 +91,15 @@ export function EditButtons({ size }: { size: number }) {
       setSelection(ids.filter((id) => store.getProject().clips.some((c) => c.id === id)));
     else flash("Nothing to paste here");
     return true;
+  }, [store, controls]);
+
+  const canUnlink = useProject((p) => selected.some((id) => canDetach(p, id)));
+
+  const detach = useCallback(() => {
+    const ids = editorStore.getState().selectedClipIds;
+    controls.pause();
+    const copies = ids.map(() => newId("clip"));
+    if (store.execute(detachAudio(ids, copies))) flash("Sound moved to the audio track");
   }, [store, controls]);
 
   useEffect(() => {
@@ -147,6 +166,15 @@ export function EditButtons({ size }: { size: number }) {
         onClick={paste}
       >
         <ClipboardPaste size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Detach audio"
+        title="Move the selected video's sound to the audio track"
+        disabled={!canUnlink}
+        onClick={detach}
+      >
+        <AudioLines size={size} strokeWidth={1.8} />
       </button>
       <button
         className="ve-tl-btn"

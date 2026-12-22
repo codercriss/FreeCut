@@ -1,5 +1,7 @@
 import type { Project } from "../model/types";
 import { createStore, type Store } from "./createStore";
+import { linked } from "./linkage";
+import { prefsStore } from "./prefsStore";
 
 /** A named, pure edit of the project. `apply` must return the SAME object when nothing changes. */
 export interface Command {
@@ -70,7 +72,8 @@ export function createProjectStore(initial: Project, opts: ProjectStoreOptions =
 
   function execute(cmd: Command): boolean {
     const s = store.getState();
-    const applied = cmd.apply(s.project);
+    const run = prefsStore.getState().link ? linked(cmd) : cmd;
+    const applied = run.apply(s.project);
     if (applied === s.project) return false;
     const next = touch(applied);
 

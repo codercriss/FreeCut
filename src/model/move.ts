@@ -76,7 +76,13 @@ export function moveTarget(
   const asset = p.assets.find((a) => a.id === clip.assetId);
   const dest =
     toTrackId && toTrackId !== track.id ? p.tracks.find((t) => t.id === toTrackId) : undefined;
-  if (dest && asset && trackAccepts(dest.kind, asset.kind)) {
+  if (
+    dest &&
+    asset &&
+    trackAccepts(dest.kind, asset.kind) &&
+    // detached sound (a video file on an audio track) must stay sound
+    !(dest.kind !== "audio" && p.tracks.find((t) => t.id === clip.trackId)?.kind === "audio")
+  ) {
     const there = p.clips.filter((c) => c.trackId === dest.id).sort(byStart);
     if (!(ripple && dest.kind === "main")) {
       const start = nearestFit(there, clip.duration, desired);

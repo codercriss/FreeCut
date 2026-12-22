@@ -11,6 +11,8 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Auto snapping** (`snapping.ts`): dragged edges catch on the playhead, frame 0 and other clips' edges.
 - **Multi-select:** Shift/Ctrl/Cmd-click on desktop, the Select toggle on phone. Split, Delete and Duplicate act on all selected clips.
 - **Copy / paste** (Ctrl/Cmd+C, V): pastes at the playhead; the clipboard lasts while the app is open.
+- **Detach audio:** adds a clip of the same file on the audio track and marks the video clip `detached`, so it is silent.
+- **Linkage** (`store/linkage.ts`): with the toggle on, `execute` carries each timing change or delete over to the linked clip, or refuses the edit if it cannot.
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 
