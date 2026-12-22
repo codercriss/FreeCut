@@ -79,6 +79,11 @@ const START_CHECK_MS = 250;
 /** How long a start may wait for a still-loading file before stall recovery begins (milliseconds). */
 const START_LOAD_GRACE_MS = 10_000;
 
+/** iPhone / iPad (an iPad may call itself a Mac, but a Mac has no touch screen). */
+const isIOS = (): boolean =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
+
 /**
  * A native <video> showing `timeSec`. Paused: it chases `timeSec`; one seek is in flight at a time (so scrubbing
  * never piles up work on a phone) and when it lands we chase the latest target. While the playhead is moving fast,
@@ -314,6 +319,7 @@ export function StageVideo({
       // A freshly opened file may still be loading. That is not a stall: restarting (and re-seeking) now would
       // use up both tries before there is anything to show.
       const loading =
+        !isIOS() && // iOS may not load further until play() is called, so waiting would only prolong the freeze
         v.networkState === 2 /* NETWORK_LOADING */ &&
         v.readyState < 3 /* HAVE_FUTURE_DATA */ &&
         performance.now() - startedAt < START_LOAD_GRACE_MS;
@@ -378,6 +384,23 @@ export function StageVideo({
     };
   }, []);
 
+  /** iOS: a video that has never played can freeze when its first play() follows a scrub. So start it (muted)
+   * and pause it again as soon as it loads, then go to the playhead. */
+  const onLoadedMetadata = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (!isIOS() || playingRef.current) return seekToTarget(v);
+    v.muted = true;
+    const done = () => {
+      if (ref.current !== v || playingRef.current) return; // Play was tapped meanwhile: leave it running
+      v.pause();
+      seekToTarget(v);
+    };
+    const started = v.play();
+    if (started) started.then(done, done);
+    else done();
+  };
+
   const onSeeked = () => {
     const v = ref.current;
     if (!v) return;
@@ -403,7 +426,7 @@ export function StageVideo({
       aria-hidden="true"
       tabIndex={-1}
       style={{ opacity: shown ? 1 : 0 }}
-      onLoadedMetadata={() => ref.current && seekToTarget(ref.current)}
+      onLoadedMetadata={onLoadedMetadata}
       onSeeked={onSeeked}
     />
   );
