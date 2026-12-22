@@ -1,3 +1,4 @@
+import { ExportButton } from "../export/ExportButton";
 import { ChevronDown, Keyboard, Upload } from "lucide-react";
 import { useContext } from "react";
 import { BRAND_NAME } from "../app/brand";
@@ -47,10 +48,10 @@ export function TitleBar() {
           <Keyboard size={11} strokeWidth={1.8} />
           <span>Shortcut</span>
         </button>
-        <button className="ve-export">
+        <ExportButton className="ve-export">
           <Upload size={11} strokeWidth={2.5} />
           <span>Export</span>
-        </button>
+        </ExportButton>
       </div>
     </header>
   );

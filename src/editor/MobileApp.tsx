@@ -1,3 +1,4 @@
+import { ExportButton } from "../export/ExportButton";
 import {
   Check,
   ChevronLeft,
@@ -48,10 +49,10 @@ function MobileTopBar() {
       <button className="ve-mob-icon" aria-label="Menu" onClick={toggleDiag}>
         <Menu size={20} strokeWidth={1.9} />
       </button>
-      <button className="ve-mob-export">
+      <ExportButton className="ve-mob-export">
         <Upload size={14} strokeWidth={2.5} />
         <span>Export</span>
-      </button>
+      </ExportButton>
     </header>
   );
 }

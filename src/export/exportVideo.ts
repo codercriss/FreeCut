@@ -1,0 +1,163 @@
+import { planAudio } from "../engine/audioPlan";
+import { getMedia } from "../media/mediaStore";
+import { activeVisualClip } from "../model/selectors";
+import type { Project } from "../model/types";
+
+const TYPES = [
+  "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+  "video/mp4",
+  "video/webm;codecs=vp9,opus",
+  "video/webm",
+];
+
+export const pickType = (supported: (t: string) => boolean): string | undefined =>
+  TYPES.find(supported);
+
+/** The project's size, with the long edge capped (phones struggle above 720p) and even numbers. */
+export function exportSize(width: number, height: number, cap = 1280) {
+  const k = Math.min(1, cap / Math.max(width, height));
+  const even = (n: number) => Math.round((n * k) / 2) * 2;
+  return { width: even(width), height: even(height) };
+}
+
+/**
+ * Basic export (cuts only): play the timeline onto a canvas and record it, in real time. Must be called straight from
+ * a tap, because iOS only starts audio from one.
+ */
+export async function exportVideo(
+  project: Project,
+  signal: AbortSignal,
+  onProgress: (done: number) => void,
+): Promise<Blob> {
+  const type =
+    typeof MediaRecorder === "undefined"
+      ? undefined
+      : pickType((t) => MediaRecorder.isTypeSupported(t));
+  const canvas = document.createElement("canvas");
+  if (!type || !canvas.captureStream) throw new Error("This browser cannot record video.");
+  const fps = project.settings.fps;
+  const end = Math.max(0, ...project.clips.map((c) => c.start + c.duration));
+  if (end === 0) throw new Error("The timeline is empty.");
+
+  const audio = new AudioContext();
+  void audio.resume();
+  const videos = new Map<string, HTMLVideoElement>();
+  const images = new Map<string, HTMLImageElement>();
+  const urls: string[] = [];
+  let recorder: MediaRecorder | undefined;
+  try {
+    // load every picture source first, so a missing file is reported before recording starts
+    for (const asset of project.assets) {
+      if (asset.kind === "audio" || !project.clips.some((c) => c.assetId === asset.id)) continue;
+      if (asset.source.type !== "stored")
+        throw new Error("Demo footage cannot be exported yet. Use your own media.");
+      const blob = await getMedia(asset.source.mediaId);
+      if (!blob) throw new Error(`Missing file: ${asset.name}`);
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      if (asset.kind === "image") {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        images.set(asset.id, img);
+      } else {
+        const v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.src = url;
+        // iOS only loads and unlocks a video once it has been asked to play
+        await v.play().catch(() => undefined);
+        v.pause();
+        videos.set(asset.id, v);
+      }
+    }
+
+    const out = audio.createMediaStreamDestination();
+    const plan = planAudio(project, 0);
+    const sounds = new Map<string, AudioBuffer>();
+    for (const id of plan.mediaIds) {
+      const blob = await getMedia(id);
+      if (!blob) throw new Error("A sound file is missing.");
+      try {
+        sounds.set(id, await audio.decodeAudioData(await blob.arrayBuffer()));
+      } catch {
+        // a video without sound, or a format this browser cannot decode: stays silent, as in the preview
+      }
+    }
+
+    const size = exportSize(project.settings.width, project.settings.height);
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const g = canvas.getContext("2d")!;
+    g.fillRect(0, 0, size.width, size.height);
+    const stream = canvas.captureStream(fps);
+    out.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    const chunks: Blob[] = [];
+    recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const stopped = new Promise<void>((resolve, reject) => {
+      recorder!.onstop = () => resolve();
+      recorder!.onerror = () => reject(new Error("Recording failed."));
+    });
+
+    const t0 = audio.currentTime + 0.1;
+    for (const item of plan.items) {
+      const buffer = sounds.get(item.mediaId);
+      if (!buffer || item.offsetSec >= buffer.duration) continue;
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = item.rate;
+      source.connect(out);
+      source.start(t0 + item.whenSec, item.offsetSec, item.lengthSec);
+    }
+    recorder.start(1000);
+
+    let shown = "";
+    await new Promise<void>((resolve, reject) => {
+      const draw = () => {
+        if (signal.aborted) return reject(new Error("Export cancelled."));
+        if (document.hidden)
+          return reject(new Error("Export stopped: keep the app on screen while it runs."));
+        const frame = Math.max(0, (audio.currentTime - t0) * fps);
+        if (frame >= end) return resolve();
+        const clip = activeVisualClip(project, Math.floor(frame));
+        const v = clip && videos.get(clip.assetId);
+        videos.forEach((other) => other !== v && other.pause());
+        let source: CanvasImageSource | undefined = clip && images.get(clip.assetId);
+        let w = 0;
+        let h = 0;
+        if (source) ({ naturalWidth: w, naturalHeight: h } = source as HTMLImageElement);
+        if (clip && v) {
+          const want = (clip.sourceIn + (frame - clip.start) * clip.speed) / fps;
+          v.playbackRate = clip.speed;
+          if (!v.seeking && (shown !== clip.id || Math.abs(v.currentTime - want) > 0.25))
+            v.currentTime = want;
+          if (v.paused) void v.play().catch(() => undefined);
+          [source, w, h] = [v, v.videoWidth, v.videoHeight];
+        }
+        // while a video is still seeking, keep the last picture instead of flashing black
+        if (!v || (!v.seeking && v.readyState >= 2)) {
+          g.fillStyle = "#000";
+          g.fillRect(0, 0, size.width, size.height);
+          if (source && w && h) {
+            const k = Math.min(size.width / w, size.height / h);
+            g.drawImage(source, (size.width - w * k) / 2, (size.height - h * k) / 2, w * k, h * k);
+          }
+        }
+        shown = clip?.id ?? "";
+        onProgress(frame / end);
+        requestAnimationFrame(draw);
+      };
+      draw();
+    });
+    recorder.stop();
+    await stopped;
+    return new Blob(chunks, { type: type.split(";")[0] });
+  } finally {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    videos.forEach((v) => v.pause());
+    urls.forEach((u) => URL.revokeObjectURL(u));
+    void audio.close();
+  }
+}
