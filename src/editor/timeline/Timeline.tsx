@@ -1,3 +1,5 @@
+import { AxisPreview } from "./AxisPreview";
+import { heightStore, withHeight } from "./trackHeight";
 import { ChevronDown, Mic, MousePointer2, Redo2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { usePlayback } from "../../engine/playback";
@@ -36,7 +38,11 @@ export function Timeline() {
   const scale = useMemo(() => createTimeScale(fps, pps, DESKTOP_ORIGIN), [fps, pps]);
   const seconds = timelineSeconds(totalFrames, fps);
   const canvasW = scale.frameToX(seconds * fps);
-  const { rows } = useMemo(() => layoutTracks(tracks, DESKTOP_METRICS), [tracks]);
+  const tall = useStore(heightStore, (s) => s.tall);
+  const { rows } = useMemo(
+    () => layoutTracks(tracks, withHeight(DESKTOP_METRICS, tall)),
+    [tracks, tall],
+  );
 
   const toggleSelect = (id: string, additive?: boolean) => {
     if (additive || editorStore.getState().multiSelect) toggleClipSelection(id);
@@ -100,6 +106,7 @@ export function Timeline() {
       </div>
 
       {/* body */}
+      <AxisPreview scale={scale} />
       <div className="ve-tl-body">
         <div className="ve-tl-heads">
           <TrackHeads rows={rows} rowClass="ve-head-row" />

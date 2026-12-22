@@ -1,3 +1,5 @@
+import { saveCover } from "./saveCover";
+import { useControls } from "../../engine/playback";
 import { loopStore } from "../../engine/loop";
 import { Eye, EyeOff, Lock } from "lucide-react";
 import type { MouseEvent } from "react";
@@ -119,6 +121,7 @@ interface HeadsProps {
 /** Per-track controls at the left of the timeline (cover + mute on the main track, mute on audio tracks). */
 export function TrackHeads({ rows, rowClass, mobile = false }: HeadsProps) {
   const store = useProjectStore();
+  const controls = useControls();
   const toggleMute = (id: Id, muted: boolean) => store.execute(setTrackMuted(id, !muted));
   const s = mobile ? { cover: 16, vol: 16, audio: 16 } : { cover: 15, vol: 14, audio: 15 };
   return (
@@ -128,7 +131,12 @@ export function TrackHeads({ rows, rowClass, mobile = false }: HeadsProps) {
           return (
             <div key={track.id} className={rowClass} style={{ top, height }}>
               {track.locked && <Lock size={10} className="ve-th-lock" aria-label="Locked" />}
-              <button className="ve-th" aria-label="Set cover">
+              <button
+                className="ve-th"
+                aria-label="Set cover"
+                title="Save the picture at the playhead as a cover image"
+                onClick={() => void saveCover(store.getProject(), Math.floor(controls.liveFrame()))}
+              >
                 <IconCover size={s.cover} strokeWidth={1.6} />
               </button>
               <button

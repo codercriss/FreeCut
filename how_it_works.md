@@ -21,6 +21,8 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Tracks** (toolbar panel): add, delete, reorder, solo. Solo affects sound only.
 - **Mouse tools** (`timeline/DesktopExtras.tsx`): drag-box selection, right-click clip menu, shortcuts list (?).
 - **Razor** cuts where you click; **Slip** changes a clip’s `sourceIn` without moving it.
+- **Slide** moves a clip between touching neighbours. On touch screens, pop-ups are bottom panels (CSS).
+- **Preview axis**, **cover image** and **taller tracks** (`AxisPreview.tsx`, `saveCover.ts`, `trackHeight.ts`).
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 

@@ -579,3 +579,41 @@ export const slipClip = (clipId: Id, by: Frame): Command => ({
     return { ...p, clips: p.clips.map((c) => (c.id === clipId ? { ...c, sourceIn } : c)) };
   },
 });
+
+/**
+ * Move a clip between its two touching neighbours: the one before grows or shrinks and the one after does the
+ * opposite, so nothing else on the timeline moves. Refused when there is no neighbour or no spare footage.
+ */
+export const slideClip = (clipId: Id, by: Frame): Command => ({
+  type: "clip.slide",
+  label: "Slide",
+  apply: (p) => {
+    const clip = p.clips.find((c) => c.id === clipId);
+    if (!clip) return p;
+    const track = p.clips.filter((c) => c.trackId === clip.trackId);
+    const before = track.find((c) => c.start + c.duration === clip.start);
+    const after = track.find((c) => c.start === clip.start + clip.duration);
+    if (!before || !after) return p;
+    const asset = (id: Id) => p.assets.find((a) => a.id === id);
+    const first = { ...before, duration: before.duration + by };
+    const moved = { ...clip, start: clip.start + by };
+    const last = {
+      ...after,
+      start: after.start + by,
+      duration: after.duration - by,
+      sourceIn: after.sourceIn + Math.round(by * after.speed),
+    };
+    const fits = (c: typeof clip) => {
+      const a = asset(c.assetId);
+      if (c.duration <= 0 || c.sourceIn < 0) return false;
+      return (
+        !a ||
+        a.kind === "image" ||
+        c.sourceIn + Math.round(c.duration * c.speed) <= a.durationFrames
+      );
+    };
+    if (!fits(first) || !fits(last)) return p;
+    const next = new Map([first, moved, last].map((c) => [c.id, c]));
+    return { ...p, clips: p.clips.map((c) => next.get(c.id) ?? c) };
+  },
+});

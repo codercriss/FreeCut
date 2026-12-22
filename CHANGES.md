@@ -1,3 +1,5 @@
-# CHANGES — v1.25.0 → v1.26.0
+# CHANGES — v1.27.0 → v1.28.0
 
-- Timeline toolbar: Split and Delete stay out; everything else is in Edit, Select and More menus, with labels.
+- Set cover saves the picture at the playhead as an image.
+- Preview axis (mouse only) previews the hovered frame.
+- Taller tracks toggle (More menu; not remembered after reload).

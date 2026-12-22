@@ -1,9 +1,10 @@
-import { Flag, Repeat } from "lucide-react";
+import { Flag, Repeat, Rows3 } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useControls } from "../../engine/playback";
 import { loopStore, setLoop } from "../../engine/loop";
 import { toggleMarker } from "../../store/commands";
 import { useStore } from "../../store/createStore";
+import { heightStore, toggleTall } from "./trackHeight";
 import { isTyping } from "../shortcuts";
 
 /** Loop, in / out points (keys I, O) and markers (M). */
@@ -18,6 +19,8 @@ export function RangeButtons({
 }) {
   const controls = useControls();
   const range = useStore(loopStore, (s) => s);
+
+  const tall = useStore(heightStore, (s) => s.tall);
 
   const here = useCallback(() => Math.floor(controls.liveFrame()), [controls]);
   const setPoint = useCallback(
@@ -61,6 +64,7 @@ export function RangeButtons({
   );
   return (
     <>
+      {button("Taller tracks", tall, toggleTall, <Rows3 size={size} />)}
       {button(
         "Loop playback",
         range.loop,

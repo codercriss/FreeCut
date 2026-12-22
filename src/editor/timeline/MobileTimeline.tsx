@@ -1,3 +1,4 @@
+import { heightStore, withHeight } from "./trackHeight";
 import { ListChecks } from "lucide-react";
 import { flash } from "../../ui/flash";
 import { Mic, Plus } from "lucide-react";
@@ -90,7 +91,11 @@ export function MobileTimeline({ onAdd }: { onAdd: () => void }) {
     () => allTracks.filter((t) => t.kind !== "overlay" || clips.some((c) => c.trackId === t.id)),
     [allTracks, clips],
   );
-  const { rows } = useMemo(() => layoutTracks(tracks, MOBILE_METRICS), [tracks]);
+  const tall = useStore(heightStore, (s) => s.tall);
+  const { rows } = useMemo(
+    () => layoutTracks(tracks, withHeight(MOBILE_METRICS, tall)),
+    [tracks, tall],
+  );
   const mainRow = rows.find((r) => r.track.kind === "main");
 
   const duration = totalFrames / fps; // seconds

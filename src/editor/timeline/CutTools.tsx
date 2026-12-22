@@ -1,8 +1,8 @@
-import { ChevronsLeft, ChevronsRight, Slice } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, MoveLeft, MoveRight, Slice } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useControls } from "../../engine/playback";
 import { newId } from "../../media/classify";
-import { batch, slipClip, splitClip } from "../../store/commands";
+import { batch, slideClip, slipClip, splitClip } from "../../store/commands";
 import { useStore } from "../../store/createStore";
 import { editorStore } from "../../store/editorStore";
 import { withPartners } from "../../store/linkage";
@@ -73,8 +73,32 @@ export function CutTools({ size }: { size: number }) {
     store.execute(slipClip(id, by));
   };
 
+  const slide = (by: number) => {
+    controls.pause();
+    if (!store.execute(slideClip(id, by)))
+      flash("Slide needs a touching clip on both sides, with spare footage");
+  };
+
   return (
     <>
+      <button
+        className="ve-tl-btn"
+        aria-label="Slide earlier"
+        title="Move the clip earlier between its neighbours"
+        disabled={!id}
+        onClick={() => slide(-SLIP)}
+      >
+        <MoveLeft size={size} strokeWidth={1.8} />
+      </button>
+      <button
+        className="ve-tl-btn"
+        aria-label="Slide later"
+        title="Move the clip later between its neighbours"
+        disabled={!id}
+        onClick={() => slide(SLIP)}
+      >
+        <MoveRight size={size} strokeWidth={1.8} />
+      </button>
       <button
         className={`ve-tl-btn${razor ? " active" : ""}`}
         aria-label="Razor"

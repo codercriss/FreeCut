@@ -63,7 +63,7 @@ export function ToolMenu({
           onClick={(e) => {
             // slip is tapped repeatedly, so it keeps the menu open
             const button = (e.target as Element).closest("button");
-            if (button && !button.ariaLabel?.startsWith("Slip")) setAt(null);
+            if (button && !/^Sli(p|de) /.test(button.ariaLabel ?? "")) setAt(null);
           }}
         >
           {children}
