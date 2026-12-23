@@ -3027,3 +3027,65 @@ html {
     transition: stroke-dasharray 0.2s linear;
   }
 }
+
+/* ---- phone: resize grip and collapsible tool strip ---- */
+.ve-mob-grip {
+  flex: none;
+  position: relative;
+  height: 16px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ve-mob-grip::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  margin-left: -22px;
+  border-radius: 2px;
+  background: #5a5a61;
+  transition:
+    width 0.3s var(--ve-spring),
+    margin 0.3s var(--ve-spring),
+    background-color 0.2s;
+}
+.ve-mob-grip:active::before {
+  width: 70px;
+  margin-left: -35px;
+  background: var(--accent);
+}
+.ve-app.ve-resized .ve-mob-video {
+  width: 100%;
+  height: max(110px, min(var(--ve-preview), calc(100vh - 330px)));
+}
+.ve-mob-tlbar {
+  transition:
+    height 0.35s var(--ve-spring),
+    opacity 0.2s,
+    visibility 0.35s;
+}
+.ve-tools-hidden .ve-mob-tlbar {
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.ve-mob-tool.ve-mob-collapse {
+  width: 44px;
+}
+.ve-mob-collapse svg {
+  transition: rotate 0.35s var(--ve-spring);
+}
+.ve-mob-collapse[aria-expanded="false"] svg {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ve-mob-tlbar,
+  .ve-mob-grip::before,
+  .ve-mob-collapse svg {
+    transition: none;
+  }
+}

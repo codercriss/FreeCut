@@ -1,6 +1,8 @@
+import { PreviewResizer } from "./PreviewResizer";
 import { ExportButton } from "../export/ExportButton";
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   Maximize,
   Menu,
@@ -100,12 +102,24 @@ function MobilePlayer() {
 function MobileToolbar({
   active,
   onOpen,
+  toolsHidden,
+  onToggleTools,
 }: {
   active: ToolId | null;
   onOpen: (id: ToolId) => void;
+  toolsHidden: boolean;
+  onToggleTools: () => void;
 }) {
   return (
     <nav className="ve-mob-toolbar ve-hide-sb" aria-label="Tools">
+      <button
+        className="ve-mob-tool ve-mob-collapse"
+        aria-label={toolsHidden ? "Show timeline tools" : "Hide timeline tools"}
+        aria-expanded={!toolsHidden}
+        onClick={onToggleTools}
+      >
+        <ChevronDown size={21} strokeWidth={2} />
+      </button>
       {M_TOOLS.map(({ id, label, Icon }) => (
         <button
           key={id}
@@ -124,6 +138,7 @@ export function MobileApp() {
   const { launch } = useContext(NavContext);
   const [sheet, setSheet] = useState<"media" | "edit" | null>(launch?.sheet ?? null);
   const [mediaTab, setMediaTab] = useState<MediaTabId>("media");
+  const [toolsHidden, setToolsHidden] = useState(false);
   const open = (id: ToolId) => {
     if (id === "edit") setSheet("edit");
     else {
@@ -139,9 +154,15 @@ export function MobileApp() {
       <SceneDefs />
       <MobileTopBar />
       <MobilePlayer />
-      <div className="ve-mob-lower">
+      <PreviewResizer />
+      <div className={`ve-mob-lower${toolsHidden ? " ve-tools-hidden" : ""}`}>
         <MobileTimeline onAdd={() => open("media")} />
-        <MobileToolbar active={activeTool} onOpen={open} />
+        <MobileToolbar
+          active={activeTool}
+          onOpen={open}
+          toolsHidden={toolsHidden}
+          onToggleTools={() => setToolsHidden(!toolsHidden)}
+        />
 
         <div
           className={`ve-mob-sheet${sheet ? " open" : ""}`}

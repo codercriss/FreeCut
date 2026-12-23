@@ -24,6 +24,7 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Slide** moves a clip between touching neighbours. On touch screens, pop-ups are bottom panels (CSS).
 - **Preview axis**, **cover image** and **taller tracks** (`AxisPreview.tsx`, `saveCover.ts`, `trackHeight.ts`).
 - **Tool strip** (`ToolGroup.tsx`): categories swap the toolbar in place. **Motion**: CSS springs, and `useClipMotion` + `ui/spring.ts` for clips after edits.
+- **Phone layout:** `PreviewResizer.tsx` sets `--ve-preview`; the chevron in the bottom bar hides the timeline tool strip.
 - **Duplicate** (Ctrl/Cmd+D): the copy goes right after the original, or in the first free space after it.
 
 

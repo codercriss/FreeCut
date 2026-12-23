@@ -1,4 +1,4 @@
-# CHANGES — v1.29.0 → v1.30.0
+# CHANGES — v1.30.0 → v1.31.0
 
-- Drop-down menus replaced by a CapCut-style tool strip (phone and PC).
-- Spring motion: clips after edits, tool strip, pop-ups, button presses, preview zoom while paused. Respects Reduce Motion.
+- Phone: drag grip under the player resizes preview and panels (double-tap resets; remembered).
+- Phone: chevron at the start of the bottom bar hides / shows the timeline tool strip.
