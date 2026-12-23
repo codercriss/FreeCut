@@ -3139,3 +3139,19 @@ html {
   text-align: right;
   font-size: 11.5px;
 }
+
+/* overlay pictures: no black bars of their own, blended with what is under them inside the frame only */
+.ve-frame-box {
+  isolation: isolate;
+}
+.ve-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ve-layer > img,
+.ve-layer > video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

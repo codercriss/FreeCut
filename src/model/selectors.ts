@@ -19,21 +19,29 @@ export function projectDuration(p: Project): Frame {
 }
 
 /**
- * The visual clip showing at `frame`: the topmost main/overlay track with a video/image clip there.
- * End is exclusive, so the very last frame (== duration) shows nothing.
+ * Every picture showing at `frame`, bottom to top: the main track first, then overlays in the order they are stacked
+ * (the higher a track is in the list, the nearer the front). End is exclusive.
  */
-export function activeVisualClip(p: Project, frame: Frame): Clip | undefined {
-  for (const track of p.tracks) {
+export function visualLayers(p: Project, frame: Frame): Clip[] {
+  const layers: Clip[] = [];
+  for (let i = p.tracks.length - 1; i >= 0; i -= 1) {
+    const track = p.tracks[i];
     if (track.kind === "audio" || track.hidden) continue;
     const hit = p.clips.find((c) => {
       if (c.trackId !== track.id || frame < c.start || frame >= clipEnd(c)) return false;
       const a = assetById(p, c.assetId);
       return !!a && (a.kind === "video" || a.kind === "image");
     });
-    if (hit) return hit;
+    if (!hit) continue;
+    if (track.kind === "main") layers.unshift(hit);
+    else layers.push(hit);
   }
-  return undefined;
+  return layers;
 }
+
+/** The base picture at `frame` (what playback keeps in step with): the main clip, else the lowest overlay. */
+export const activeVisualClip = (p: Project, frame: Frame): Clip | undefined =>
+  visualLayers(p, frame)[0];
 
 /** The main video track's first clip — the default selection when the editor opens. */
 export function defaultSelection(p: Project): Id[] {

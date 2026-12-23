@@ -1,4 +1,5 @@
-import { cropPath } from "../model/look";
+import { OverlayLayers } from "./OverlayLayers";
+import { cropPath, cssFilter } from "../model/look";
 import { useFrameBox } from "./useFrameBox";
 import { lookAt } from "../model/keyframes";
 import { useEffect, useRef, useState } from "react";
@@ -499,6 +500,7 @@ export function Stage({ frame }: { frame: number }) {
           style={{
             transform: `translate(${look.x}%, ${look.y}%) rotate(${look.rotation}deg) scale(${look.flipX ? -look.scale : look.scale}, ${look.flipY ? -look.scale : look.scale})`,
             clipPath: cropPath(look.crop, picture, ratio),
+            filter: cssFilter(look.adjust),
             opacity: look.opacity,
             // ease slider changes while paused; during playback a cut must change at once
             transition: playing ? "none" : "transform 0.3s var(--ve-spring), opacity 0.2s",
@@ -521,6 +523,7 @@ export function Stage({ frame }: { frame: number }) {
             />
           )}
         </div>
+        <OverlayLayers frame={frame} playing={playing} />
       </div>
     </div>
   );

@@ -1,8 +1,10 @@
+import { cssFilter } from "../model/look";
+import { createGrader } from "./grade";
 import { lookAt } from "../model/keyframes";
 import { planAudio } from "../engine/audioPlan";
 import { getMedia } from "../media/mediaStore";
-import { activeVisualClip } from "../model/selectors";
-import type { Project } from "../model/types";
+import { activeVisualClip, visualLayers } from "../model/selectors";
+import type { Clip, Project } from "../model/types";
 
 const TYPES = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
@@ -55,6 +57,7 @@ export async function exportVideo(
   const audio = new AudioContext();
   void audio.resume();
   const videos = new Map<string, HTMLVideoElement>();
+  const layerVideos = new Map<string, HTMLVideoElement>();
   const images = new Map<string, HTMLImageElement>();
   const urls: string[] = [];
   let recorder: MediaRecorder | undefined;
@@ -84,6 +87,20 @@ export async function exportVideo(
         v.pause();
         videos.set(asset.id, v);
       }
+    }
+
+    // overlays get their own video elements: the same file may also be playing underneath
+    for (const clip of project.clips) {
+      const track = project.tracks.find((t) => t.id === clip.trackId);
+      const base = videos.get(clip.assetId);
+      if (track?.kind !== "overlay" || !base) continue;
+      const v = base.cloneNode() as HTMLVideoElement;
+      v.muted = true;
+      v.playsInline = true;
+      await v.play().catch(() => undefined);
+      v.pause();
+      v.currentTime = clip.sourceIn / fps;
+      layerVideos.set(clip.id, v);
     }
 
     const out = audio.createMediaStreamDestination();
@@ -129,6 +146,29 @@ export async function exportVideo(
     }
     recorder.start(1000);
 
+    let grade: ReturnType<typeof createGrader> | undefined;
+    /** Draw one picture with its place, crop, flip, opacity and blend. */
+    const paint = (clip: Clip, source: CanvasImageSource, w: number, h: number, frame: number) => {
+      if (!w || !h) return;
+      const look = lookAt(clip, frame);
+      const k = Math.min(size.width / w, size.height / h) * look.scale;
+      g.save();
+      g.globalAlpha = look.opacity;
+      g.globalCompositeOperation = look.blend === "normal" ? "source-over" : look.blend;
+      g.translate(size.width * (0.5 + look.x / 100), size.height * (0.5 + look.y / 100));
+      g.rotate((look.rotation * Math.PI) / 180);
+      g.scale(look.flipX ? -1 : 1, look.flipY ? -1 : 1);
+      const sx = (w * look.crop.left) / 100;
+      const sy = (h * look.crop.top) / 100;
+      const sw = w - sx - (w * look.crop.right) / 100;
+      const sh = h - sy - (h * look.crop.bottom) / 100;
+      const picture =
+        cssFilter(look.adjust) === "none"
+          ? source
+          : (grade ??= createGrader())(source, w, h, look.adjust);
+      g.drawImage(picture, sx, sy, sw, sh, (sx - w / 2) * k, (sy - h / 2) * k, sw * k, sh * k);
+      g.restore();
+    };
     let shown: HTMLVideoElement | undefined;
     let holding = false;
     /** Stop the clock, sound and recording until the video really shows the wanted place. */
@@ -182,21 +222,19 @@ export async function exportVideo(
         if (!holding && (!v || (!v.seeking && v.readyState >= 2))) {
           g.fillStyle = "#000";
           g.fillRect(0, 0, size.width, size.height);
-          if (source && w && h) {
-            const look = lookAt(clip, frame);
-            const k = Math.min(size.width / w, size.height / h) * look.scale;
-            g.globalAlpha = look.opacity;
-            g.save();
-            g.translate(size.width * (0.5 + look.x / 100), size.height * (0.5 + look.y / 100));
-            g.rotate((look.rotation * Math.PI) / 180);
-            g.scale(look.flipX ? -1 : 1, look.flipY ? -1 : 1);
-            const sx = (w * look.crop.left) / 100;
-            const sy = (h * look.crop.top) / 100;
-            const sw = w - sx - (w * look.crop.right) / 100;
-            const sh = h - sy - (h * look.crop.bottom) / 100;
-            g.drawImage(source, sx, sy, sw, sh, (sx - w / 2) * k, (sy - h / 2) * k, sw * k, sh * k);
-            g.restore();
-            g.globalAlpha = 1;
+          if (clip && source) paint(clip, source, w, h, frame);
+          const above = visualLayers(project, Math.floor(frame)).slice(1);
+          layerVideos.forEach((o, id) => !above.some((c) => c.id === id) && o.pause());
+          for (const top of above) {
+            const o = layerVideos.get(top.id);
+            const img = images.get(top.assetId);
+            if (o) {
+              const want = (top.sourceIn + (frame - top.start) * top.speed) / fps;
+              o.playbackRate = top.speed;
+              if (!o.seeking && Math.abs(o.currentTime - want) > 0.3) o.currentTime = want;
+              if (o.paused) void o.play().catch(() => undefined);
+              if (o.readyState >= 2) paint(top, o, o.videoWidth, o.videoHeight, frame);
+            } else if (img) paint(top, img, img.naturalWidth, img.naturalHeight, frame);
           }
         }
         shown = v;
@@ -211,6 +249,7 @@ export async function exportVideo(
   } finally {
     if (recorder && recorder.state !== "inactive") recorder.stop();
     videos.forEach((v) => v.pause());
+    layerVideos.forEach((v) => v.pause());
     urls.forEach((u) => URL.revokeObjectURL(u));
     void audio.close();
   }

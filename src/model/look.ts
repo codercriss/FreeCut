@@ -1,4 +1,12 @@
-import type { Clip, Crop } from "./types";
+import type { Adjust, Clip, Crop } from "./types";
+
+export const NO_ADJUST: Adjust = { brightness: 0, contrast: 0, saturation: 0 };
+
+/** The CSS filter for a colour change. export/grade.ts does the same sums in this order. */
+export const cssFilter = (a: Adjust): string =>
+  a.brightness || a.contrast || a.saturation
+    ? `brightness(${1 + a.brightness / 100}) contrast(${1 + a.contrast / 100}) saturate(${1 + a.saturation / 100})`
+    : "none";
 
 export const NO_CROP: Crop = { left: 0, top: 0, right: 0, bottom: 0 };
 
@@ -26,5 +34,7 @@ export const clipLook = (clip: Clip | undefined) => ({
   flipX: !!(clip?.sections.transform && clip.flipX),
   flipY: !!(clip?.sections.transform && clip.flipY),
   crop: (clip?.sections.transform && clip.crop) || NO_CROP,
+  blend: clip?.sections.blend ? clip.blend : "normal",
+  adjust: clip?.adjust ?? NO_ADJUST,
   opacity: clip?.sections.blend ? clip.opacity / 100 : 1,
 });

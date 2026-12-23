@@ -1,9 +1,11 @@
+import { ColourSection } from "./ColourSection";
+import type { BlendMode } from "../model/types";
 import { FlipCrop } from "./FlipCrop";
 import { CurveRow } from "./CurveRow";
 import { keyAt, valuesAt } from "../model/keyframes";
 import type { KeyValues } from "../model/types";
 import { useControls, useFrame } from "../engine/playback";
-import { ChevronDown, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { clipById } from "../model/selectors";
 import type { Clip, ClipSection } from "../model/types";
@@ -11,6 +13,7 @@ import { editorStore } from "../store/editorStore";
 import {
   removeClipEffect,
   resetClipSection,
+  setClipBlend,
   setClipOpacity,
   setKeyValue,
   toggleKeyframe,
@@ -90,6 +93,8 @@ interface BasicProps {
   onShut: () => void;
   run: (cmd: ReturnType<typeof setClipOpacity>) => void;
 }
+
+const BLENDS: BlendMode[] = ["normal", "multiply", "screen", "overlay", "darken", "lighten"];
 
 const PLACE = [
   { key: "x", label: "Move X", limit: 100, unit: "%" },
@@ -225,6 +230,7 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
 
       <CurveRow clip={clip} run={run} />
       <FlipCrop clip={clip} run={run} />
+      <ColourSection clip={clip} run={run} />
 
       {/* Blend */}
       <div className={`ve-sec${on.blend ? "" : " off"}`}>
@@ -236,10 +242,18 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
         />
         <div className="ve-sec-body">
           <Row label="Mode">
-            <button className="ve-select-field">
-              <span>{titleCase(clip.blend)}</span>
-              <ChevronDown size={10} strokeWidth={2} />
-            </button>
+            <select
+              className="ve-select-field"
+              aria-label="Blend mode"
+              value={clip.blend}
+              onChange={(e) => run(setClipBlend(id, e.target.value as BlendMode))}
+            >
+              {BLENDS.map((b) => (
+                <option key={b} value={b}>
+                  {titleCase(b)}
+                </option>
+              ))}
+            </select>
           </Row>
           <Row label="Opacity">
             <Slider label="Opacity" value={opacity} onChange={(v) => change("opacity", v)} />

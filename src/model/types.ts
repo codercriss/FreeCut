@@ -116,6 +116,12 @@ export interface Crop {
   bottom: number;
 }
 
+export interface Adjust {
+  brightness: number;
+  contrast: number;
+  saturation: number;
+}
+
 export interface ClipTransform {
   /**
    * UI-semantic "Zoom" slider value 0–100 (50 = default). 50 is normal size (see model/look.ts).
@@ -135,6 +141,8 @@ export interface Clip {
   assetId: Id;
   /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
   detached?: boolean;
+  /** Colour changes, each -100 to 100 (0 = unchanged). */
+  adjust?: Adjust;
   flipX?: boolean;
   flipY?: boolean;
   /** Percent of the picture trimmed from each side. */

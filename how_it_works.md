@@ -15,6 +15,8 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Linkage** (`store/linkage.ts`): with the toggle on, `execute` carries each timing change or delete over to the linked clip, or refuses the edit if it cannot.
 - **Track lock** (`store/lock.ts`): `execute` refuses any edit that changes a locked track’s clips.
 - **Keyframes** (`model/keyframes.ts`): one diamond holds all five values; stored in source frames; each stretch has an easing curve (linear, in, out, smooth, spring).
+- **Colour**: CSS filters in the preview, the same sums in a WebGL pass (`export/grade.ts`) for export.
+- **Layers and blend**: `visualLayers` stacks main then overlays; `OverlayLayers.tsx` previews them, `paint` in the export draws them.
 - **Flip and crop**: in `model/look.ts`; the preview draws inside a project-shaped box (`useFrameBox.ts`) so it matches export.
 - **Zoom, position, rotation and opacity** (`model/look.ts`): one function drives both preview and export.
 - **Select all / forward** (`model/select.ts`): Ctrl/Cmd+A, with Shift for “from the playhead”. Locked tracks are skipped.

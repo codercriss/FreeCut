@@ -1,4 +1,5 @@
-import { NO_CROP } from "../model/look";
+import { NO_ADJUST, NO_CROP } from "../model/look";
+import type { Adjust } from "../model/types";
 import type { Crop } from "../model/types";
 import { keyAt, keyPosition, valuesAt } from "../model/keyframes";
 import type { Ease, Keyframe, KeyValues } from "../model/types";
@@ -712,4 +713,23 @@ export const setClipCrop = (clipId: Id, side: keyof Crop, value: number): Comman
       return v === crop[side] ? c : { ...c, crop: { ...crop, [side]: v } };
     },
     true,
+  );
+
+/** Brightness, contrast or saturation, -100 to 100. */
+export const setClipAdjust = (clipId: Id, key: keyof Adjust, value: number): Command =>
+  clipCmd(
+    `clip.adjust.${key}`,
+    "Adjust colour",
+    clipId,
+    (c) => {
+      const now = c.adjust ?? NO_ADJUST;
+      const v = clamp(Math.round(value), -100, 100);
+      return v === now[key] ? c : { ...c, adjust: { ...now, [key]: v } };
+    },
+    true,
+  );
+
+export const resetClipAdjust = (clipId: Id): Command =>
+  clipCmd("clip.adjust.reset", "Reset colour", clipId, (c) =>
+    c.adjust ? { ...c, adjust: undefined } : c,
   );
