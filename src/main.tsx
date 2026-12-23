@@ -1,3 +1,4 @@
+import { unlockVideosOnTap } from "./editor/iosUnlock";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./app/App";
@@ -17,3 +18,4 @@ createRoot(root).render(
 // No page zoom: iOS ignores `user-scalable=no`, so cancel its pinch gesture too. The timeline's own pinch still
 // works (it reads touch events).
 document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+unlockVideosOnTap();

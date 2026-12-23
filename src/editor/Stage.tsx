@@ -1,3 +1,4 @@
+import { flash } from "../ui/flash";
 import { OverlayLayers } from "./OverlayLayers";
 import { cropPath, cssFilter } from "../model/look";
 import { useFrameBox } from "./useFrameBox";
@@ -290,7 +291,11 @@ export function StageVideo({
       // If play() is refused or interrupted, the watchdog restarts it; if that fails too, the clock simply times
       // out waiting and carries on without the picture.
       const started = v.play();
-      if (started) started.catch(() => undefined);
+      if (started)
+        started.catch((e: Error) => {
+          if (e.name === "NotAllowedError")
+            flash("Your phone is blocking video. Turn off Low Power Mode, then tap Play again.");
+        });
     };
     launch();
 

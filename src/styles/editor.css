@@ -3155,3 +3155,10 @@ html {
   height: 100%;
   object-fit: contain;
 }
+
+/* phone: the preview box takes the project's shape, so the picture touches its top and bottom */
+.ve-mob-video {
+  width: 100%;
+  height: min(calc(100vw / var(--ve-ratio, 1.5)), 40vh, 420px);
+  aspect-ratio: auto;
+}
