@@ -14,7 +14,8 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Detach audio:** adds a clip of the same file on the audio track and marks the video clip `detached`, so it is silent.
 - **Linkage** (`store/linkage.ts`): with the toggle on, `execute` carries each timing change or delete over to the linked clip, or refuses the edit if it cannot.
 - **Track lock** (`store/lock.ts`): `execute` refuses any edit that changes a locked track’s clips.
-- **Keyframes** (`model/keyframes.ts`): one diamond holds all five values; stored in source frames; straight lines between points.
+- **Keyframes** (`model/keyframes.ts`): one diamond holds all five values; stored in source frames; each stretch has an easing curve (linear, in, out, smooth, spring).
+- **Flip and crop**: in `model/look.ts`; the preview draws inside a project-shaped box (`useFrameBox.ts`) so it matches export.
 - **Zoom, position, rotation and opacity** (`model/look.ts`): one function drives both preview and export.
 - **Select all / forward** (`model/select.ts`): Ctrl/Cmd+A, with Shift for “from the playhead”. Locked tracks are skipped.
 - **Loop, in/out, markers** (`engine/loop.ts`): the playback tick jumps back at the out point; markers are saved in the project, in/out are not.

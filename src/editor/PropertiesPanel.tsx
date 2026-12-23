@@ -1,3 +1,5 @@
+import { FlipCrop } from "./FlipCrop";
+import { CurveRow } from "./CurveRow";
 import { keyAt, valuesAt } from "../model/keyframes";
 import type { KeyValues } from "../model/types";
 import { useControls, useFrame } from "../engine/playback";
@@ -220,6 +222,9 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
           </div>
         )}
       </div>
+
+      <CurveRow clip={clip} run={run} />
+      <FlipCrop clip={clip} run={run} />
 
       {/* Blend */}
       <div className={`ve-sec${on.blend ? "" : " off"}`}>

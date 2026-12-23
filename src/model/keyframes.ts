@@ -1,5 +1,14 @@
 import { clipLook } from "./look";
-import type { Clip, KeyValues } from "./types";
+import type { Clip, Ease, KeyValues } from "./types";
+
+/** Progress (0 to 1) reshaped; "spring" passes the target a little and settles back. */
+export const EASES: Record<Ease, (t: number) => number> = {
+  linear: (t) => t,
+  in: (t) => t * t * t,
+  out: (t) => 1 - (1 - t) ** 3,
+  smooth: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
+  spring: (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2,
+};
 
 /** The source position shown at a timeline frame, held within the clip. */
 export const keyPosition = (c: Clip, frame: number): number =>
@@ -17,14 +26,15 @@ export function valuesAt(c: Clip, frame: number): KeyValues {
   const i = keys.findIndex((k) => k.at >= pos);
   const b = keys[i < 0 ? keys.length - 1 : i];
   const a = keys[i < 0 ? keys.length - 1 : Math.max(0, i - 1)];
-  const t = b.at === a.at ? 0 : Math.min(1, Math.max(0, (pos - a.at) / (b.at - a.at)));
+  const linear = b.at === a.at ? 0 : Math.min(1, Math.max(0, (pos - a.at) / (b.at - a.at)));
+  const t = EASES[a.ease ?? "linear"](linear);
   const mix = (k: keyof KeyValues) => a[k] + (b[k] - a[k]) * t;
   return {
-    zoom: mix("zoom"),
+    zoom: Math.max(0, mix("zoom")),
     x: mix("x"),
     y: mix("y"),
     rotation: mix("rotation"),
-    opacity: mix("opacity"),
+    opacity: Math.min(100, Math.max(0, mix("opacity"))),
   };
 }
 

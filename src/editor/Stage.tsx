@@ -1,3 +1,5 @@
+import { cropPath } from "../model/look";
+import { useFrameBox } from "./useFrameBox";
 import { lookAt } from "../model/keyframes";
 import { useEffect, useRef, useState } from "react";
 import { SeekLead, decideDrift, newDriftState, type DriftState } from "../engine/drift";
@@ -486,33 +488,39 @@ export function Stage({ frame }: { frame: number }) {
     }
   }, [source, frame, playing, controls]);
   const look = lookAt(clip, frame);
+  const ratio = useProject((p) => p.settings.width / p.settings.height);
+  const box = useFrameBox(ratio);
+  const picture = asset?.width && asset.height ? asset.width / asset.height : ratio;
   return (
-    <div className="ve-video">
-      <div
-        className="ve-look"
-        style={{
-          transform: `translate(${look.x}%, ${look.y}%) rotate(${look.rotation}deg) scale(${look.scale})`,
-          opacity: look.opacity,
-          // ease slider changes while paused; during playback a cut must change at once
-          transition: playing ? "none" : "transform 0.3s var(--ve-spring), opacity 0.2s",
-        }}
-      >
-        {scene && <Scene id={scene} />}
-        {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
-        {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}
-        {fullUrl && asset?.kind === "video" && clip && (
-          <StageVideo
-            key={fullUrl}
-            url={fullUrl}
-            timeSec={stageTime(clip, frame, fps)}
-            alwaysShow={!poster}
-            playing={playing}
-            turn={turn}
-            speed={clip.speed}
-            onMoving={reportMoving}
-            liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
-          />
-        )}
+    <div className="ve-video" ref={box.ref}>
+      <div className="ve-frame-box" style={box.style}>
+        <div
+          className="ve-look"
+          style={{
+            transform: `translate(${look.x}%, ${look.y}%) rotate(${look.rotation}deg) scale(${look.flipX ? -look.scale : look.scale}, ${look.flipY ? -look.scale : look.scale})`,
+            clipPath: cropPath(look.crop, picture, ratio),
+            opacity: look.opacity,
+            // ease slider changes while paused; during playback a cut must change at once
+            transition: playing ? "none" : "transform 0.3s var(--ve-spring), opacity 0.2s",
+          }}
+        >
+          {scene && <Scene id={scene} />}
+          {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
+          {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}
+          {fullUrl && asset?.kind === "video" && clip && (
+            <StageVideo
+              key={fullUrl}
+              url={fullUrl}
+              timeSec={stageTime(clip, frame, fps)}
+              alwaysShow={!poster}
+              playing={playing}
+              turn={turn}
+              speed={clip.speed}
+              onMoving={reportMoving}
+              liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

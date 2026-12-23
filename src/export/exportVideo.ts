@@ -189,7 +189,12 @@ export async function exportVideo(
             g.save();
             g.translate(size.width * (0.5 + look.x / 100), size.height * (0.5 + look.y / 100));
             g.rotate((look.rotation * Math.PI) / 180);
-            g.drawImage(source, (-w * k) / 2, (-h * k) / 2, w * k, h * k);
+            g.scale(look.flipX ? -1 : 1, look.flipY ? -1 : 1);
+            const sx = (w * look.crop.left) / 100;
+            const sy = (h * look.crop.top) / 100;
+            const sw = w - sx - (w * look.crop.right) / 100;
+            const sh = h - sy - (h * look.crop.bottom) / 100;
+            g.drawImage(source, sx, sy, sw, sh, (sx - w / 2) * k, (sy - h / 2) * k, sw * k, sh * k);
             g.restore();
             g.globalAlpha = 1;
           }

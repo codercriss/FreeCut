@@ -100,9 +100,20 @@ export interface KeyValues {
   opacity: number;
 }
 
+export type Ease = "linear" | "in" | "out" | "smooth" | "spring";
+
 export interface Keyframe extends KeyValues {
   /** Position in SOURCE frames, so split and head-trim keep the animation on the same picture. */
   at: number;
+  /** How values travel from this keyframe to the next. */
+  ease?: Ease;
+}
+
+export interface Crop {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
 }
 
 export interface ClipTransform {
@@ -124,6 +135,10 @@ export interface Clip {
   assetId: Id;
   /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
   detached?: boolean;
+  flipX?: boolean;
+  flipY?: boolean;
+  /** Percent of the picture trimmed from each side. */
+  crop?: Crop;
   /** Animation points for the picture, sorted by `at`. See model/keyframes.ts. */
   keyframes?: Keyframe[];
   /** Clips with the same `linkId` are a pair: with Linkage on they move, trim, split and delete together. */

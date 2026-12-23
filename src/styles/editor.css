@@ -3104,3 +3104,38 @@ html {
 .ve-kf.on {
   color: var(--accent);
 }
+
+.ve-curves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 12px;
+}
+.ve-curves button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #333338;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+.ve-curves button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ve-curves button:disabled {
+  opacity: 0.35;
+}
+
+.ve-frame-box {
+  position: absolute;
+  overflow: hidden;
+  background: #000;
+}
+.ve-video {
+  background: #050506;
+}
+.ve-pct {
+  width: 38px;
+  text-align: right;
+  font-size: 11.5px;
+}

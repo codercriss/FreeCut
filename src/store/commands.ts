@@ -1,5 +1,7 @@
+import { NO_CROP } from "../model/look";
+import type { Crop } from "../model/types";
 import { keyAt, keyPosition, valuesAt } from "../model/keyframes";
-import type { Keyframe, KeyValues } from "../model/types";
+import type { Ease, Keyframe, KeyValues } from "../model/types";
 import { DEFAULT_SECTIONS, DEFAULT_TRANSFORM, sectionDefaults } from "../model/defaults";
 import { clamp } from "../model/time";
 import { applyMove } from "../model/move";
@@ -113,6 +115,10 @@ export const resetClipSection = (clipId: Id, section: ClipSection): Command =>
   clipCmd("clip.resetSection", `Reset ${section}`, clipId, (c) => {
     const next = { ...c, ...sectionDefaults(section) };
     if (section === "transform" || section === "blend") next.keyframes = undefined;
+    if (section === "transform") {
+      next.flipX = next.flipY = undefined;
+      next.crop = undefined;
+    }
     return JSON.stringify(next) === JSON.stringify(c) ? c : next;
   });
 
@@ -673,6 +679,37 @@ export const setKeyValue = (
         ...c,
         keyframes: sortedKeys([...(c.keyframes ?? []).filter((k) => k !== on), next]),
       };
+    },
+    true,
+  );
+
+/** Choose the curve leaving the keyframe at or before `frame` (the first one, if the frame is earlier). */
+export const setKeyEase = (clipId: Id, frame: Frame, ease: Ease): Command =>
+  clipCmd("clip.ease", "Easing", clipId, (c) => {
+    const keys = c.keyframes;
+    if (!keys?.length) return c;
+    const pos = keyPosition(c, frame) + c.speed / 2;
+    const from = [...keys].reverse().find((k) => k.at <= pos) ?? keys[0];
+    if ((from.ease ?? "linear") === ease) return c;
+    return { ...c, keyframes: keys.map((k) => (k === from ? { ...k, ease } : k)) };
+  });
+
+/** Mirror the picture left-right ("x") or top-bottom ("y"). */
+export const toggleFlip = (clipId: Id, axis: "x" | "y"): Command =>
+  clipCmd("clip.flip", "Flip", clipId, (c) =>
+    axis === "x" ? { ...c, flipX: !c.flipX } : { ...c, flipY: !c.flipY },
+  );
+
+/** Trim one side of the picture (percent, at most 45 so something always remains). */
+export const setClipCrop = (clipId: Id, side: keyof Crop, value: number): Command =>
+  clipCmd(
+    `clip.crop.${side}`,
+    "Crop",
+    clipId,
+    (c) => {
+      const crop = c.crop ?? NO_CROP;
+      const v = clamp(Math.round(value), 0, 45);
+      return v === crop[side] ? c : { ...c, crop: { ...crop, [side]: v } };
     },
     true,
   );

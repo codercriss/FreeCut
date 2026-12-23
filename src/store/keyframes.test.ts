@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { valuesAt } from "../model/keyframes";
 import type { Clip, Project } from "../model/types";
-import { setKeyValue, toggleKeyframe } from "./commands";
+import { setKeyEase, setKeyValue, toggleKeyframe } from "./commands";
 
 const project = {
   clips: [
@@ -29,5 +29,18 @@ describe("keyframes", () => {
     let p = setKeyValue("a", 10, "zoom", 80).apply(project);
     p = toggleKeyframe("a", 10).apply(p);
     expect(first(p)).toMatchObject({ keyframes: undefined, transform: { zoom: 80 } });
+  });
+});
+
+describe("easing", () => {
+  const animated = setKeyValue("a", 30, "x", 40).apply(toggleKeyframe("a", 10).apply(project));
+  const xAt = (p: Project, f: number) => valuesAt(first(p), f).x;
+  it("reshapes the way between two keyframes without moving the ends", () => {
+    const p = setKeyEase("a", 15, "in").apply(animated);
+    expect([xAt(p, 10), xAt(p, 30)]).toEqual([0, 40]);
+    expect(xAt(p, 20)).toBeLessThan(20);
+  });
+  it("lets a spring pass its target", () => {
+    expect(xAt(setKeyEase("a", 10, "spring").apply(animated), 24)).toBeGreaterThan(40);
   });
 });
