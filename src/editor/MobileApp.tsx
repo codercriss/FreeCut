@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { PreviewResizer } from "./PreviewResizer";
 import { ExportButton } from "../export/ExportButton";
 import {
@@ -63,11 +62,10 @@ function MobileTopBar() {
 function MobilePlayer() {
   const { frame, playing, toggle, fps, totalFrames } = usePlayback();
   const { canUndo, canRedo, undo, redo } = useUndoRedo();
-  const ratio = useProject((p) => p.settings.width / p.settings.height);
   return (
     <section className="ve-mob-player" aria-label="Player">
       <div className="ve-mob-stage">
-        <div className="ve-mob-video" style={{ "--ve-ratio": ratio } as CSSProperties}>
+        <div className="ve-mob-video">
           <Stage frame={frame} />
         </div>
       </div>

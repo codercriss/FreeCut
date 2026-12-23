@@ -1,3 +1,4 @@
+import { visualLayers } from "../model/selectors";
 import { flash } from "../ui/flash";
 import { OverlayLayers } from "./OverlayLayers";
 import { cropPath, cssFilter } from "../model/look";
@@ -495,8 +496,12 @@ export function Stage({ frame }: { frame: number }) {
   }, [source, frame, playing, controls]);
   const look = lookAt(clip, frame);
   const ratio = useProject((p) => p.settings.width / p.settings.height);
-  const box = useFrameBox(ratio);
   const picture = asset?.width && asset.height ? asset.width / asset.height : ratio;
+  // the black sides may run off screen only while there is nothing on them: no overlay, move, zoom or turn
+  const layered = useProject((p) => visualLayers(p, Math.max(0, frame)).length > 1);
+  const plain =
+    !layered && look.scale <= 1 && !look.x && !look.y && !look.rotation && !clip?.keyframes?.length;
+  const box = useFrameBox(ratio, plain ? Math.min(1, picture / ratio) : 1);
   return (
     <div className="ve-video" ref={box.ref}>
       <div className="ve-frame-box" style={box.style}>

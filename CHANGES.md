@@ -1,4 +1,4 @@
-# CHANGES — v1.37.0 → v1.37.1
+# CHANGES — v1.37.1 → v1.37.2
 
-- iOS: a tap unlocks videos that Safari would not start by itself; a message appears if it still refuses. **Not reproduced**.
-- Phone preview takes the project’s shape (no gap above and below).
+- Preview fills its height when the picture is narrower than the project; only empty black sides run off screen.
+- The phone preview box is back to its earlier size.
