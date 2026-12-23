@@ -1,5 +1,5 @@
 import { clipLook } from "./look";
-import type { Clip, Ease, KeyValues } from "./types";
+import type { Animation, Clip, Ease, KeyValues } from "./types";
 
 /** Progress (0 to 1) reshaped; "spring" passes the target a little and settles back. */
 export const EASES: Record<Ease, (t: number) => number> = {
@@ -38,9 +38,31 @@ export function valuesAt(c: Clip, frame: number): KeyValues {
   };
 }
 
-/** The picture at a frame, for preview and export. */
-export function lookAt(c: Clip | undefined, frame: number) {
+type Look = ReturnType<typeof clipLook>;
+
+/** Apply one preset at visibility `v` (0 = fully gone, 1 = settled). `side` is -1 entering, 1 leaving. */
+function animate(look: Look, anim: Animation | undefined, progress: number, side: -1 | 1): Look {
+  if (!anim || progress >= 1) return look;
+  const v = EASES.out(Math.max(0, progress));
+  const faded = { ...look, opacity: look.opacity * v };
+  if (anim.name === "fade") return faded;
+  if (anim.name === "slide") return { ...look, x: look.x + side * (1 - v) * 100 };
+  if (anim.name === "zoom") return { ...faded, scale: look.scale * (0.5 + v / 2) };
+  return { ...faded, scale: look.scale * v, rotation: look.rotation + side * (1 - v) * 180 };
+}
+
+function keyedLook(c: Clip | undefined, frame: number) {
   if (!c?.keyframes?.length) return clipLook(c);
   const { opacity, ...transform } = valuesAt(c, frame);
   return clipLook({ ...c, transform, opacity });
+}
+
+export function lookAt(c: Clip | undefined, frame: number): Look {
+  let look = keyedLook(c, frame);
+  if (!c) return look;
+  const length = (x: Animation) => Math.max(1, Math.min(x.frames, c.duration));
+  if (c.animIn) look = animate(look, c.animIn, (frame - c.start) / length(c.animIn), -1);
+  if (c.animOut)
+    look = animate(look, c.animOut, (c.start + c.duration - 1 - frame) / length(c.animOut), 1);
+  return look;
 }

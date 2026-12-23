@@ -1,3 +1,5 @@
+import { AnimationRow } from "./AnimationRow";
+import { SpeedRow } from "./SpeedRow";
 import { ColourSection } from "./ColourSection";
 import type { BlendMode } from "../model/types";
 import { FlipCrop } from "./FlipCrop";
@@ -228,6 +230,8 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
         )}
       </div>
 
+      <SpeedRow clip={clip} />
+      <AnimationRow clip={clip} run={run} />
       <CurveRow clip={clip} run={run} />
       <FlipCrop clip={clip} run={run} />
       <ColourSection clip={clip} run={run} />

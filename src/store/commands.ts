@@ -1,3 +1,4 @@
+import type { Animation } from "../model/types";
 import { NO_ADJUST, NO_CROP } from "../model/look";
 import type { Adjust } from "../model/types";
 import type { Crop } from "../model/types";
@@ -237,11 +238,12 @@ export const splitClip = (clipId: Id, atFrame: Frame, newClipId: Id): Command =>
       linkId: clip.linkId && `${clip.linkId}/${atFrame}`, // the two right halves pair up with each other
       start: atFrame,
       duration: end - atFrame,
+      animIn: undefined, // the entrance stays with the first piece, the exit with the second
       // source frames used by the first piece = its timeline length × speed (kept whole: the model is in whole frames)
       sourceIn: clip.sourceIn + Math.round(firstLength * clip.speed),
     };
     const clips = [...p.clips];
-    clips.splice(i, 1, { ...clip, duration: firstLength }, second);
+    clips.splice(i, 1, { ...clip, duration: firstLength, animOut: undefined }, second);
     return { ...p, clips };
   },
 });
@@ -733,3 +735,46 @@ export const resetClipAdjust = (clipId: Id): Command =>
   clipCmd("clip.adjust.reset", "Reset colour", clipId, (c) =>
     c.adjust ? { ...c, adjust: undefined } : c,
   );
+
+/**
+ * Play clips faster or slower (0.25 to 4). They show the same footage, so their length changes. On the main track with
+ * the magnet (`ripple`) later clips move to suit; otherwise a clip that would run into the next one is refused.
+ */
+export const setClipSpeed = (clipIds: readonly Id[], speed: number, ripple: boolean): Command => ({
+  type: "clip.speed",
+  label: "Speed",
+  apply: (p) => {
+    const rate = clamp(speed, 0.25, 4);
+    let clips = p.clips;
+    for (const id of clipIds) {
+      const clip = clips.find((c) => c.id === id);
+      if (!clip || clip.speed === rate) continue;
+      const duration = Math.max(1, Math.round((clip.duration * clip.speed) / rate));
+      const grow = duration - clip.duration;
+      const end = clip.start + clip.duration;
+      const follows = ripple && p.tracks.some((t) => t.id === clip.trackId && t.kind === "main");
+      const hits = clips.some(
+        (c) =>
+          c.id !== id &&
+          c.trackId === clip.trackId &&
+          c.start >= end &&
+          c.start < clip.start + duration,
+      );
+      if (!follows && hits) return p;
+      clips = clips.map((c) => {
+        if (c.id === id) return { ...c, speed: rate, duration };
+        return follows && c.trackId === clip.trackId && c.start >= end
+          ? { ...c, start: c.start + grow }
+          : c;
+      });
+    }
+    return clips === p.clips ? p : { ...p, clips };
+  },
+});
+
+/** Set or clear a clip's entrance or exit animation. */
+export const setClipAnimation = (
+  clipId: Id,
+  side: "animIn" | "animOut",
+  animation: Animation | undefined,
+): Command => clipCmd("clip.animation", "Animation", clipId, (c) => ({ ...c, [side]: animation }));

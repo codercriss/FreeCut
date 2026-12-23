@@ -122,6 +122,12 @@ export interface Adjust {
   saturation: number;
 }
 
+export interface Animation {
+  name: "fade" | "slide" | "zoom" | "spin";
+  /** Length in timeline frames. */
+  frames: number;
+}
+
 export interface ClipTransform {
   /**
    * UI-semantic "Zoom" slider value 0–100 (50 = default). 50 is normal size (see model/look.ts).
@@ -141,6 +147,9 @@ export interface Clip {
   assetId: Id;
   /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
   detached?: boolean;
+  /** Preset entrance and exit of the picture. */
+  animIn?: Animation;
+  animOut?: Animation;
   /** Colour changes, each -100 to 100 (0 = unchanged). */
   adjust?: Adjust;
   flipX?: boolean;

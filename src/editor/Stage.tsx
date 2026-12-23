@@ -500,7 +500,14 @@ export function Stage({ frame }: { frame: number }) {
   // the black sides may run off screen only while there is nothing on them: no overlay, move, zoom or turn
   const layered = useProject((p) => visualLayers(p, Math.max(0, frame)).length > 1);
   const plain =
-    !layered && look.scale <= 1 && !look.x && !look.y && !look.rotation && !clip?.keyframes?.length;
+    !layered &&
+    look.scale <= 1 &&
+    !look.x &&
+    !look.y &&
+    !look.rotation &&
+    !clip?.keyframes?.length &&
+    !clip?.animIn &&
+    !clip?.animOut;
   const box = useFrameBox(ratio, plain ? Math.min(1, picture / ratio) : 1);
   return (
     <div className="ve-video" ref={box.ref}>

@@ -1,4 +1,3 @@
-# CHANGES — v1.37.1 → v1.37.2
+# CHANGES — v1.38.0 → v1.39.0
 
-- Preview fills its height when the picture is narrower than the project; only empty black sides run off screen.
-- The phone preview box is back to its earlier size.
+- Preset entrance and exit animations (fade, slide, zoom, spin), half a second, picture only.
