@@ -1,3 +1,5 @@
+import { keyAt, keyPosition, valuesAt } from "../model/keyframes";
+import type { Keyframe, KeyValues } from "../model/types";
 import { DEFAULT_SECTIONS, DEFAULT_TRANSFORM, sectionDefaults } from "../model/defaults";
 import { clamp } from "../model/time";
 import { applyMove } from "../model/move";
@@ -110,6 +112,7 @@ export const removeClipEffect = (clipId: Id, effectId: Id): Command =>
 export const resetClipSection = (clipId: Id, section: ClipSection): Command =>
   clipCmd("clip.resetSection", `Reset ${section}`, clipId, (c) => {
     const next = { ...c, ...sectionDefaults(section) };
+    if (section === "transform" || section === "blend") next.keyframes = undefined;
     return JSON.stringify(next) === JSON.stringify(c) ? c : next;
   });
 
@@ -617,3 +620,59 @@ export const slideClip = (clipId: Id, by: Frame): Command => ({
     return { ...p, clips: p.clips.map((c) => next.get(c.id) ?? c) };
   },
 });
+
+/** Move (x, y: percent of the frame) or turn (degrees) a clip's picture. */
+export const setClipPlace = (clipId: Id, key: "x" | "y" | "rotation", value: number): Command =>
+  clipCmd(
+    `clip.${key}`,
+    key === "rotation" ? "Rotate" : "Move picture",
+    clipId,
+    (c) => {
+      const limit = key === "rotation" ? 180 : 100;
+      const v = clamp(Math.round(value), -limit, limit);
+      return v === c.transform[key] ? c : { ...c, transform: { ...c.transform, [key]: v } };
+    },
+    true,
+  );
+
+const sortedKeys = (keys: Keyframe[]) => [...keys].sort((a, b) => a.at - b.at);
+
+/** Add a keyframe at `frame` holding what is shown there, or remove the one already on it. */
+export const toggleKeyframe = (clipId: Id, frame: Frame): Command =>
+  clipCmd("clip.keyframe", "Keyframe", clipId, (c) => {
+    const on = keyAt(c, frame);
+    if (!on) {
+      const added = { at: keyPosition(c, frame), ...valuesAt(c, frame) };
+      return { ...c, keyframes: sortedKeys([...(c.keyframes ?? []), added]) };
+    }
+    const rest = c.keyframes!.filter((k) => k !== on);
+    if (rest.length) return { ...c, keyframes: rest };
+    // the last one: keep what it showed as the clip's own values
+    const { opacity, zoom, x, y, rotation } = on;
+    return { ...c, keyframes: undefined, opacity, transform: { zoom, x, y, rotation } };
+  });
+
+/** Change a value on an animated clip: updates the keyframe on `frame`, or makes one there. */
+export const setKeyValue = (
+  clipId: Id,
+  frame: Frame,
+  key: keyof KeyValues,
+  value: number,
+): Command =>
+  clipCmd(
+    `clip.key.${key}`,
+    "Animate",
+    clipId,
+    (c) => {
+      const limit = key === "rotation" ? 180 : 100;
+      const low = key === "zoom" || key === "opacity" ? 0 : -limit;
+      const v = clamp(Math.round(value), low, limit);
+      const on = keyAt(c, frame);
+      const next = { ...(on ?? { at: keyPosition(c, frame), ...valuesAt(c, frame) }), [key]: v };
+      return {
+        ...c,
+        keyframes: sortedKeys([...(c.keyframes ?? []).filter((k) => k !== on), next]),
+      };
+    },
+    true,
+  );

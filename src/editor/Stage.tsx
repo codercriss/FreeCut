@@ -1,4 +1,4 @@
-import { clipLook } from "../model/look";
+import { lookAt } from "../model/keyframes";
 import { useEffect, useRef, useState } from "react";
 import { SeekLead, decideDrift, newDriftState, type DriftState } from "../engine/drift";
 import { diagCount, diagDrift, diagEvent, diagFirstPicture, setDiagProbe } from "../engine/diag";
@@ -485,13 +485,13 @@ export function Stage({ frame }: { frame: number }) {
       controls.restart();
     }
   }, [source, frame, playing, controls]);
-  const look = clipLook(clip);
+  const look = lookAt(clip, frame);
   return (
     <div className="ve-video">
       <div
         className="ve-look"
         style={{
-          transform: `scale(${look.scale})`,
+          transform: `translate(${look.x}%, ${look.y}%) rotate(${look.rotation}deg) scale(${look.scale})`,
           opacity: look.opacity,
           // ease slider changes while paused; during playback a cut must change at once
           transition: playing ? "none" : "transform 0.3s var(--ve-spring), opacity 0.2s",

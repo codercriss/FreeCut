@@ -3089,3 +3089,18 @@ html {
     transition: none;
   }
 }
+
+.ve-key-mark {
+  position: absolute;
+  z-index: 5;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  rotate: 45deg;
+  background: #fff;
+  box-shadow: 0 0 0 1px #000;
+  pointer-events: none;
+}
+.ve-kf.on {
+  color: var(--accent);
+}

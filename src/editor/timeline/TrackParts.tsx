@@ -38,6 +38,7 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
   const snapFrame = useStore(snapStore, (s) => s.frame);
   const last = rows[rows.length - 1];
   const markers = useProject((p) => p.markers);
+  const allClips = useProject((p) => p.clips);
   const range = useStore(loopStore, (s) => s);
   return (
     <>
@@ -60,6 +61,22 @@ export function TrackClips({ rows, clips, assets, scale, selectedIds, onToggle }
             }}
           />
         ))}
+      {rows.flatMap((row) =>
+        allClips
+          .filter((c) => c.trackId === row.track.id)
+          .flatMap((c) =>
+            (c.keyframes ?? [])
+              .map((k) => c.start + (k.at - c.sourceIn) / c.speed)
+              .filter((f) => f >= c.start && f < c.start + c.duration)
+              .map((f) => (
+                <div
+                  key={`${c.id}-${f}`}
+                  className="ve-key-mark"
+                  style={{ left: scale.frameToX(f), top: row.clipTop + row.clipHeight - 10 }}
+                />
+              )),
+          ),
+      )}
       {snapFrame !== null && rows.length > 0 ? (
         <div
           className="ve-snap-line"

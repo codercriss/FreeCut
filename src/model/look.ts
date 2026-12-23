@@ -6,5 +6,8 @@ import type { Clip } from "./types";
  */
 export const clipLook = (clip: Clip | undefined) => ({
   scale: clip?.sections.transform ? Math.max(0.02, clip.transform.zoom / 50) : 1,
+  x: clip?.sections.transform ? clip.transform.x : 0,
+  y: clip?.sections.transform ? clip.transform.y : 0,
+  rotation: clip?.sections.transform ? clip.transform.rotation : 0,
   opacity: clip?.sections.blend ? clip.opacity / 100 : 1,
 });

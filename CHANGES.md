@@ -1,4 +1,3 @@
-# CHANGES — v1.30.0 → v1.31.0
+# CHANGES — v1.32.0 → v1.33.0
 
-- Phone: drag grip under the player resizes preview and panels (double-tap resets; remembered).
-- Phone: chevron at the start of the bottom bar hides / shows the timeline tool strip.
+- Keyframes for zoom, position, rotation and opacity (straight lines; easing comes next).

@@ -1,3 +1,6 @@
+import { keyAt, valuesAt } from "../model/keyframes";
+import type { KeyValues } from "../model/types";
+import { useControls, useFrame } from "../engine/playback";
 import { ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { clipById } from "../model/selectors";
@@ -7,6 +10,9 @@ import {
   removeClipEffect,
   resetClipSection,
   setClipOpacity,
+  setKeyValue,
+  toggleKeyframe,
+  setClipPlace,
   setClipSectionEnabled,
   setClipZoom,
   setFilterStrength,
@@ -83,14 +89,34 @@ interface BasicProps {
   run: (cmd: ReturnType<typeof setClipOpacity>) => void;
 }
 
+const PLACE = [
+  { key: "x", label: "Move X", limit: 100, unit: "%" },
+  { key: "y", label: "Move Y", limit: 100, unit: "%" },
+  { key: "rotation", label: "Rotate", limit: 180, unit: "°" },
+] as const;
+
 function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
   const id = clip.id;
   const on = clip.sections;
   const flip = (s: ClipSection) => run(setClipSectionEnabled(id, s, !on[s]));
   const reset = (s: ClipSection) => run(resetClipSection(id, s));
   const strength = clip.filter?.strength ?? 0;
-  const zoom = clip.transform.zoom;
-  const opacity = clip.opacity;
+  const controls = useControls();
+  const frame = useFrame(); // the sliders show what is on screen at the playhead
+  const now = valuesAt(clip, frame);
+  const zoom = Math.round(now.zoom);
+  const opacity = Math.round(now.opacity);
+  const animated = !!clip.keyframes?.length;
+  const here = () => Math.floor(controls.liveFrame());
+  const change = (key: keyof KeyValues, value: number) => {
+    if (animated) run(setKeyValue(id, here(), key, value));
+    else if (key === "zoom") run(setClipZoom(id, value));
+    else if (key === "opacity") run(setClipOpacity(id, value));
+    else run(setClipPlace(id, key, value));
+  };
+  const diamond = (
+    <KeyframeButton on={!!keyAt(clip, frame)} onClick={() => run(toggleKeyframe(id, here()))} />
+  );
 
   return (
     <div className="ve-rbody ve-hide-sb">
@@ -164,32 +190,33 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
         {!shut && (
           <div className="ve-sec-body">
             <Row label="Zoom">
-              <Slider label="Zoom" value={zoom} onChange={(v) => run(setClipZoom(id, v))} />
+              <Slider label="Zoom" value={zoom} onChange={(v) => change("zoom", v)} />
               <NumberBox
                 label="zoom"
                 text={`${zoom}%`}
-                onUp={() => run(setClipZoom(id, zoom + 1))}
-                onDown={() => run(setClipZoom(id, zoom - 1))}
+                onUp={() => change("zoom", zoom + 1)}
+                onDown={() => change("zoom", zoom - 1)}
               />
-              <KeyframeButton />
+              {diamond}
             </Row>
-            <Row label="Position">
-              <div className="ve-xy">
-                <b>X</b>
-                <span>{clip.transform.x}</span>
-              </div>
-              <div className="ve-xy">
-                <b>Y</b>
-                <span>{clip.transform.y}</span>
-              </div>
-              <KeyframeButton />
-            </Row>
-            <Row label="Rotate">
-              <div className="ve-xy wide">
-                <span>{clip.transform.rotation}°</span>
-              </div>
-              <KeyframeButton />
-            </Row>
+            {PLACE.map(({ key, label, limit, unit }) => (
+              <Row key={key} label={label}>
+                <Slider
+                  label={label}
+                  min={-limit}
+                  max={limit}
+                  value={Math.round(now[key])}
+                  onChange={(v) => change(key, v)}
+                />
+                <NumberBox
+                  label={label}
+                  text={`${Math.round(now[key])}${unit}`}
+                  onUp={() => change(key, Math.round(now[key]) + 1)}
+                  onDown={() => change(key, Math.round(now[key]) - 1)}
+                />
+                {diamond}
+              </Row>
+            ))}
           </div>
         )}
       </div>
@@ -210,14 +237,14 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
             </button>
           </Row>
           <Row label="Opacity">
-            <Slider label="Opacity" value={opacity} onChange={(v) => run(setClipOpacity(id, v))} />
+            <Slider label="Opacity" value={opacity} onChange={(v) => change("opacity", v)} />
             <NumberBox
               label="opacity"
               text={`${opacity}%`}
-              onUp={() => run(setClipOpacity(id, opacity + 1))}
-              onDown={() => run(setClipOpacity(id, opacity - 1))}
+              onUp={() => change("opacity", opacity + 1)}
+              onDown={() => change("opacity", opacity - 1)}
             />
-            <KeyframeButton />
+            {diamond}
           </Row>
         </div>
       </div>

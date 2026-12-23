@@ -125,8 +125,13 @@ export const Row = ({ label, children }: { label: string; children: ReactNode })
 );
 
 /** Placeholder until keyframes land in Phase 3. */
-export const KeyframeButton = () => (
-  <button className="ve-kf" aria-label="Add keyframe">
+export const KeyframeButton = ({ on, onClick }: { on?: boolean; onClick?: () => void }) => (
+  <button
+    className={`ve-kf${on ? " on" : ""}`}
+    aria-label={on ? "Remove keyframe" : "Add keyframe"}
+    aria-pressed={on}
+    onClick={onClick}
+  >
     <IconKeyframe />
   </button>
 );

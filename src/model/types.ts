@@ -92,12 +92,26 @@ export interface ClipSections {
 
 export type ClipSection = keyof ClipSections;
 
+export interface KeyValues {
+  zoom: number;
+  x: number;
+  y: number;
+  rotation: number;
+  opacity: number;
+}
+
+export interface Keyframe extends KeyValues {
+  /** Position in SOURCE frames, so split and head-trim keep the animation on the same picture. */
+  at: number;
+}
+
 export interface ClipTransform {
   /**
-   * UI-semantic "Zoom" slider value 0–100 (50 = default). NOT yet applied to pixels.
+   * UI-semantic "Zoom" slider value 0–100 (50 = default). 50 is normal size (see model/look.ts).
    * Phase 3 replaces this with a real `scale` percentage via a v2 migration.
    */
   zoom: number;
+  /** Offset from the centre, percent of the frame width / height (down is positive for y). */
   x: number;
   y: number;
   /** Degrees. */
@@ -110,6 +124,8 @@ export interface Clip {
   assetId: Id;
   /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
   detached?: boolean;
+  /** Animation points for the picture, sorted by `at`. See model/keyframes.ts. */
+  keyframes?: Keyframe[];
   /** Clips with the same `linkId` are a pair: with Linkage on they move, trim, split and delete together. */
   linkId?: string;
   /** Timeline position of the clip's first frame. */
