@@ -21,7 +21,7 @@ export function SpeedRow({ clip }: { clip: Clip }) {
   };
   return (
     <Card title="Speed" value={`${clip.speed}×`}>
-      <div className="ve-chips" role="group" aria-label="Speed">
+      <div className="ve-curves" role="group" aria-label="Speed">
         {SPEEDS.map((s) => (
           <button key={s} aria-pressed={clip.speed === s} onClick={() => choose(s)}>
             {s}×

@@ -1,3 +1,3 @@
-# CHANGES — v1.42.0 → v1.43.0
+# CHANGES — v1.43.0 → v1.43.1
 
-- Property tabs redesigned: titled cards, button grids and tiles, aligned sliders.
+- Undid the card redesign. Tab controls look as before, with the spacing and alignment of Video → Basic.

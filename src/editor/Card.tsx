@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
-/** A titled group of controls in the properties tabs. */
+/** A section of a properties tab, built like the ones in Video → Basic. */
 export function Card({
   title,
-  value,
   onReset,
   children,
 }: {
@@ -13,17 +12,16 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="ve-card" aria-label={title}>
-      <header>
+    <section className="ve-sec ve-tabsec" aria-label={title}>
+      <div className="ve-sec-head">
         <strong>{title}</strong>
-        {value && <output>{value}</output>}
         {onReset && (
-          <button className="ve-card-reset" onClick={onReset}>
+          <button className="ve-tabsec-reset" onClick={onReset}>
             Reset
           </button>
         )}
-      </header>
-      {children}
+      </div>
+      <div className="ve-sec-body">{children}</div>
     </section>
   );
 }

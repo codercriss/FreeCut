@@ -39,7 +39,7 @@ export function CurveRow({
   };
   return (
     <Card title="Keyframe curve">
-      <div className="ve-chips" role="group" aria-label="Keyframe curve">
+      <div className="ve-curves" role="group" aria-label="Keyframe curve">
         <button
           aria-label="Previous keyframe"
           disabled={before === undefined}

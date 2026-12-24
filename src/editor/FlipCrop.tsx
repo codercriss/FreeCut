@@ -21,7 +21,7 @@ export function FlipCrop({
   const crop = clip.crop ?? NO_CROP;
   return (
     <Card title="Flip and crop">
-      <div className="ve-chips" role="group" aria-label="Flip">
+      <div className="ve-curves" role="group" aria-label="Flip">
         <button aria-pressed={!!clip.flipX} onClick={() => run(toggleFlip(clip.id, "x"))}>
           Flip horizontal
         </button>
