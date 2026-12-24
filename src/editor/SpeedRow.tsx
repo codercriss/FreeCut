@@ -5,6 +5,7 @@ import { withPartners } from "../store/linkage";
 import { prefsStore } from "../store/prefsStore";
 import { useProjectStore } from "../store/ProjectContext";
 import { flash } from "../ui/flash";
+import { Card } from "./Card";
 
 const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 4];
 
@@ -19,13 +20,14 @@ export function SpeedRow({ clip }: { clip: Clip }) {
       flash("No room for that speed here");
   };
   return (
-    <div className="ve-curves" role="group" aria-label="Speed">
-      <strong>Speed</strong>
-      {SPEEDS.map((s) => (
-        <button key={s} aria-pressed={clip.speed === s} onClick={() => choose(s)}>
-          {s}×
-        </button>
-      ))}
-    </div>
+    <Card title="Speed" value={`${clip.speed}×`}>
+      <div className="ve-chips" role="group" aria-label="Speed">
+        {SPEEDS.map((s) => (
+          <button key={s} aria-pressed={clip.speed === s} onClick={() => choose(s)}>
+            {s}×
+          </button>
+        ))}
+      </div>
+    </Card>
   );
 }

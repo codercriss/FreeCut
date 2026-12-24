@@ -1,3 +1,4 @@
+import { Card } from "./Card";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useControls, useFrame } from "../engine/playback";
 import { keyPosition } from "../model/keyframes";
@@ -37,26 +38,28 @@ export function CurveRow({
     controls.seek(to);
   };
   return (
-    <div className="ve-curves" role="group" aria-label="Keyframe curve">
-      <button
-        aria-label="Previous keyframe"
-        disabled={before === undefined}
-        onClick={() => go(before)}
-      >
-        <ChevronLeft size={16} />
-      </button>
-      {CURVES.map(([ease, label]) => (
+    <Card title="Keyframe curve">
+      <div className="ve-chips" role="group" aria-label="Keyframe curve">
         <button
-          key={ease}
-          aria-pressed={(from.ease ?? "linear") === ease}
-          onClick={() => run(setKeyEase(clip.id, Math.floor(controls.liveFrame()), ease))}
+          aria-label="Previous keyframe"
+          disabled={before === undefined}
+          onClick={() => go(before)}
         >
-          {label}
+          <ChevronLeft size={16} />
         </button>
-      ))}
-      <button aria-label="Next keyframe" disabled={after === undefined} onClick={() => go(after)}>
-        <ChevronRight size={16} />
-      </button>
-    </div>
+        {CURVES.map(([ease, label]) => (
+          <button
+            key={ease}
+            aria-pressed={(from.ease ?? "linear") === ease}
+            onClick={() => run(setKeyEase(clip.id, Math.floor(controls.liveFrame()), ease))}
+          >
+            {label}
+          </button>
+        ))}
+        <button aria-label="Next keyframe" disabled={after === undefined} onClick={() => go(after)}>
+          <ChevronRight size={16} />
+        </button>
+      </div>
+    </Card>
   );
 }

@@ -1,8 +1,16 @@
-import type { Animation, Clip } from "../model/types";
+import { Ban, CircleDashed, MoveRight, RotateCw, ZoomIn } from "lucide-react";
+import type { Clip } from "../model/types";
 import { setClipAnimation } from "../store/commands";
 import { useProject } from "../store/ProjectContext";
+import { Card } from "./Card";
 
-const NAMES = ["fade", "slide", "zoom", "spin"] as const;
+const TILES = [
+  [undefined, "None", Ban],
+  ["fade", "Fade", CircleDashed],
+  ["slide", "Slide", MoveRight],
+  ["zoom", "Zoom", ZoomIn],
+  ["spin", "Spin", RotateCw],
+] as const;
 
 export function AnimationRow({
   clip,
@@ -13,29 +21,26 @@ export function AnimationRow({
 }) {
   const fps = useProject((p) => p.settings.fps);
   return (
-    <div className="ve-curves">
+    <>
       {(["animIn", "animOut"] as const).map((side) => (
-        <label key={side}>
-          {side === "animIn" ? "In " : "Out "}
-          <select
-            className="ve-select-field"
-            aria-label={side === "animIn" ? "Entrance animation" : "Exit animation"}
-            value={clip[side]?.name ?? ""}
-            onChange={(e) => {
-              const name = e.target.value as Animation["name"] | "";
-              const frames = Math.round(fps / 2);
-              run(setClipAnimation(clip.id, side, name ? { name, frames } : undefined));
-            }}
-          >
-            <option value="">No animation</option>
-            {NAMES.map((n) => (
-              <option key={n} value={n}>
-                {n[0].toUpperCase() + n.slice(1)}
-              </option>
+        <Card key={side} title={side === "animIn" ? "Entrance" : "Exit"}>
+          <div className="ve-chips ve-tiles">
+            {TILES.map(([name, label, Icon]) => (
+              <button
+                key={label}
+                aria-pressed={clip[side]?.name === name}
+                onClick={() => {
+                  const frames = Math.round(fps / 2);
+                  run(setClipAnimation(clip.id, side, name && { name, frames }));
+                }}
+              >
+                <Icon size={18} strokeWidth={1.7} />
+                {label}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </Card>
       ))}
-    </div>
+    </>
   );
 }

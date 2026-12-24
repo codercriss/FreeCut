@@ -1,8 +1,18 @@
 import type { Clip } from "../model/types";
 import { setClipEffect } from "../store/commands";
 import { Row, Slider } from "../ui/controls";
+import { Card } from "./Card";
 
-type Shape = NonNullable<Clip["mask"]>["shape"];
+const SHAPES = [
+  [undefined, "None"],
+  ["circle", "Circle"],
+  ["rounded", "Rounded"],
+  ["cinema", "Cinema"],
+] as const;
+const KEY_COLOURS = [
+  ["#00ff00", "Green"],
+  ["#0000ff", "Blue"],
+] as const;
 
 export function MaskKey({
   part,
@@ -15,58 +25,61 @@ export function MaskKey({
 }) {
   const { mask, chroma } = clip;
   const set = (patch: Partial<Pick<Clip, "mask" | "chroma">>) => run(setClipEffect(clip.id, patch));
-  return (
-    <div className="ve-sec">
-      <div className="ve-curves">
-        {part === "mask" && (
-          <label>
-            Mask{" "}
-            <select
-              className="ve-select-field"
-              aria-label="Mask"
-              value={mask?.shape ?? ""}
-              onChange={(e) => {
-                const shape = e.target.value as Shape | "";
-                set({ mask: shape ? { shape, size: mask?.size ?? 100 } : undefined });
-              }}
+  if (part === "mask")
+    return (
+      <Card title="Mask">
+        <div className="ve-chips ve-tiles" role="group" aria-label="Mask shape">
+          {SHAPES.map(([shape, label]) => (
+            <button
+              key={label}
+              aria-pressed={mask?.shape === shape}
+              onClick={() => set({ mask: shape && { shape, size: mask?.size ?? 100 } })}
             >
-              <option value="">No mask</option>
-              <option value="circle">Circle</option>
-              <option value="rounded">Rounded</option>
-              <option value="cinema">Cinema bars</option>
-            </select>
-          </label>
+              <i className={`ve-shape ${shape ?? "none"}`} />
+              {label}
+            </button>
+          ))}
+        </div>
+        {mask && (
+          <Row label="Size">
+            <Slider
+              label="Mask size"
+              min={20}
+              max={100}
+              value={mask.size}
+              onChange={(size) => set({ mask: { ...mask, size } })}
+            />
+            <span className="ve-pct">{mask.size}%</span>
+          </Row>
         )}
-        {part === "chroma" && (
+      </Card>
+    );
+  return (
+    <Card title="Green screen" onReset={chroma ? () => set({ chroma: undefined }) : undefined}>
+      <div className="ve-chips" role="group" aria-label="Colour to remove">
+        {KEY_COLOURS.map(([color, label]) => (
           <button
-            aria-pressed={!!chroma}
-            onClick={() => set({ chroma: chroma ? undefined : { color: "#00ff00", strength: 40 } })}
+            key={color}
+            aria-pressed={chroma?.color === color}
+            onClick={() => set({ chroma: { color, strength: chroma?.strength ?? 40 } })}
           >
-            Green screen
+            <i className="ve-dot" style={{ background: color }} />
+            {label}
           </button>
-        )}
-        {part === "chroma" && chroma && (
+        ))}
+        <label>
           <input
             type="color"
-            aria-label="Colour to remove"
-            value={chroma.color}
-            onChange={(e) => set({ chroma: { ...chroma, color: e.target.value } })}
+            aria-label="Custom colour to remove"
+            value={chroma?.color ?? "#00ff00"}
+            onChange={(e) =>
+              set({ chroma: { color: e.target.value, strength: chroma?.strength ?? 40 } })
+            }
           />
-        )}
+          Custom
+        </label>
       </div>
-      {part === "mask" && mask && (
-        <Row label="Mask size">
-          <Slider
-            label="Mask size"
-            min={20}
-            max={100}
-            value={mask.size}
-            onChange={(size) => set({ mask: { ...mask, size } })}
-          />
-          <span className="ve-pct">{mask.size}%</span>
-        </Row>
-      )}
-      {part === "chroma" && chroma && (
+      {chroma ? (
         <Row label="Strength">
           <Slider
             label="Strength"
@@ -77,7 +90,9 @@ export function MaskKey({
           />
           <span className="ve-pct">{chroma.strength}</span>
         </Row>
+      ) : (
+        <p>Pick the colour behind your subject.</p>
       )}
-    </div>
+    </Card>
   );
 }

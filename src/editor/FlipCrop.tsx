@@ -1,3 +1,4 @@
+import { Card } from "./Card";
 import { NO_CROP } from "../model/look";
 import type { Clip, Crop } from "../model/types";
 import { setClipCrop, toggleFlip } from "../store/commands";
@@ -19,8 +20,8 @@ export function FlipCrop({
 }) {
   const crop = clip.crop ?? NO_CROP;
   return (
-    <div className="ve-sec">
-      <div className="ve-curves" role="group" aria-label="Flip">
+    <Card title="Flip and crop">
+      <div className="ve-chips" role="group" aria-label="Flip">
         <button aria-pressed={!!clip.flipX} onClick={() => run(toggleFlip(clip.id, "x"))}>
           Flip horizontal
         </button>
@@ -39,6 +40,6 @@ export function FlipCrop({
           <span className="ve-pct">{crop[side]}%</span>
         </Row>
       ))}
-    </div>
+    </Card>
   );
 }
