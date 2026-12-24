@@ -1,3 +1,5 @@
-# CHANGES — v1.38.0 → v1.39.0
+# CHANGES — v1.41.0 → v1.42.0
 
-- Preset entrance and exit animations (fade, slide, zoom, spin), half a second, picture only.
+- Speed, Animate and Adjust tabs hold their controls; Video → Mask and Cutout hold mask and green screen.
+- Drag, pinch and twist the selected clip on the paused preview.
+- Reverse and stabilise moved to a later phase.

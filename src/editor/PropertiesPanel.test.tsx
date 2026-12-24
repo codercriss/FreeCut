@@ -101,7 +101,7 @@ describe("PropertiesPanel — bound to the selected clip", () => {
   it("other tabs show a placeholder", () => {
     const { wrap } = makeHarness();
     render(wrap(<PropertiesPanel />));
-    fireEvent.click(screen.getByRole("button", { name: "Speed" }));
-    expect(screen.getByText("Nothing to adjust in Speed yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "AI stylize" }));
+    expect(screen.getByText("Nothing to adjust in AI stylize yet")).toBeTruthy();
   });
 });

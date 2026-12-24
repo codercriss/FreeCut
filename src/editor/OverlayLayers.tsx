@@ -1,3 +1,5 @@
+import { maskPath } from "../model/mask";
+import { KeyCanvas } from "./KeyCanvas";
 import { useEffect, useRef } from "react";
 import { useMediaUrl } from "../media/useMediaUrl";
 import { lookAt } from "../model/keyframes";
@@ -58,11 +60,14 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
         filter: cssFilter(look.adjust),
       }}
     >
-      {asset.kind === "image" ? (
-        <img src={url} alt="" />
-      ) : (
-        <video ref={video} src={url} muted playsInline preload="auto" />
-      )}
+      <div className="ve-mask" style={{ clipPath: maskPath(clip.mask, picture, ratio) }}>
+        {asset.kind === "image" ? (
+          <img src={url} alt="" />
+        ) : (
+          <video ref={video} src={url} muted playsInline preload="auto" />
+        )}
+        {clip.chroma && <KeyCanvas chroma={clip.chroma} />}
+      </div>
     </div>
   );
 }

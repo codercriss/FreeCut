@@ -1,3 +1,4 @@
+import type { Pose } from "../model/gesture";
 import type { Animation } from "../model/types";
 import { NO_ADJUST, NO_CROP } from "../model/look";
 import type { Adjust } from "../model/types";
@@ -778,3 +779,46 @@ export const setClipAnimation = (
   side: "animIn" | "animOut",
   animation: Animation | undefined,
 ): Command => clipCmd("clip.animation", "Animation", clipId, (c) => ({ ...c, [side]: animation }));
+
+/** Change the canvas shape or background. Positions are percentages, so clips keep their place. */
+export const setCanvas = (patch: Partial<Project["settings"]>): Command => ({
+  type: "project.canvas",
+  label: "Canvas",
+  apply: (p) =>
+    Object.entries(patch).every(([k, v]) => p.settings[k as keyof Project["settings"]] === v)
+      ? p
+      : { ...p, settings: { ...p.settings, ...patch } },
+});
+
+/** Set or clear a clip's mask or green screen. */
+export const setClipEffect = (clipId: Id, patch: Partial<Pick<Clip, "mask" | "chroma">>): Command =>
+  clipCmd(
+    `clip.${Object.keys(patch)[0]}`,
+    "Mask and key",
+    clipId,
+    (c) => ({ ...c, ...patch }),
+    true,
+  );
+
+/** Move, scale and turn together (one gesture, one undo step). Animated clips get a keyframe at `frame`. */
+export const setClipPose = (clipId: Id, frame: Frame, pose: Pose): Command =>
+  clipCmd(
+    "clip.pose",
+    "Move picture",
+    clipId,
+    (c) => {
+      const next = {
+        zoom: clamp(Math.round(pose.zoom), 1, 100),
+        x: clamp(Math.round(pose.x), -100, 100),
+        y: clamp(Math.round(pose.y), -100, 100),
+        rotation: clamp(Math.round(pose.rotation), -180, 180),
+      };
+      const now = valuesAt(c, frame);
+      if ((Object.keys(next) as (keyof Pose)[]).every((k) => now[k] === next[k])) return c;
+      if (!c.keyframes?.length) return { ...c, transform: { ...c.transform, ...next } };
+      const on = keyAt(c, frame);
+      const key = { ...(on ?? { at: keyPosition(c, frame), ...now }), ...next };
+      return { ...c, keyframes: sortedKeys([...c.keyframes.filter((k) => k !== on), key]) };
+    },
+    true,
+  );

@@ -1,3 +1,6 @@
+import { Handles } from "./Handles";
+import { maskPath } from "../model/mask";
+import { KeyCanvas } from "./KeyCanvas";
 import { visualLayers } from "../model/selectors";
 import { flash } from "../ui/flash";
 import { OverlayLayers } from "./OverlayLayers";
@@ -498,8 +501,10 @@ export function Stage({ frame }: { frame: number }) {
   const ratio = useProject((p) => p.settings.width / p.settings.height);
   const picture = asset?.width && asset.height ? asset.width / asset.height : ratio;
   // the black sides may run off screen only while there is nothing on them: no overlay, move, zoom or turn
+  const background = useProject((p) => p.settings.background ?? "#000000");
   const layered = useProject((p) => visualLayers(p, Math.max(0, frame)).length > 1);
   const plain =
+    background === "#000000" &&
     !layered &&
     look.scale <= 1 &&
     !look.x &&
@@ -511,7 +516,7 @@ export function Stage({ frame }: { frame: number }) {
   const box = useFrameBox(ratio, plain ? Math.min(1, picture / ratio) : 1);
   return (
     <div className="ve-video" ref={box.ref}>
-      <div className="ve-frame-box" style={box.style}>
+      <div className="ve-frame-box" style={{ ...box.style, background }}>
         <div
           className="ve-look"
           style={{
@@ -523,24 +528,28 @@ export function Stage({ frame }: { frame: number }) {
             transition: playing ? "none" : "transform 0.3s var(--ve-spring), opacity 0.2s",
           }}
         >
-          {scene && <Scene id={scene} />}
-          {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
-          {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}
-          {fullUrl && asset?.kind === "video" && clip && (
-            <StageVideo
-              key={fullUrl}
-              url={fullUrl}
-              timeSec={stageTime(clip, frame, fps)}
-              alwaysShow={!poster}
-              playing={playing}
-              turn={turn}
-              speed={clip.speed}
-              onMoving={reportMoving}
-              liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
-            />
-          )}
+          <div className="ve-mask" style={{ clipPath: maskPath(clip?.mask, picture, ratio) }}>
+            {scene && <Scene id={scene} />}
+            {poster && <img className="ve-stage-img" src={poster} alt="" draggable={false} />}
+            {fullUrl && asset?.kind === "image" && <StageImage key={fullUrl} url={fullUrl} />}
+            {fullUrl && asset?.kind === "video" && clip && (
+              <StageVideo
+                key={fullUrl}
+                url={fullUrl}
+                timeSec={stageTime(clip, frame, fps)}
+                alwaysShow={!poster}
+                playing={playing}
+                turn={turn}
+                speed={clip.speed}
+                onMoving={reportMoving}
+                liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
+              />
+            )}
+            {clip?.chroma && <KeyCanvas chroma={clip.chroma} />}
+          </div>
         </div>
         <OverlayLayers frame={frame} playing={playing} />
+        <Handles frame={frame} playing={playing} />
       </div>
     </div>
   );

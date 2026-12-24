@@ -1,3 +1,4 @@
+import { MaskKey } from "./MaskKey";
 import { AnimationRow } from "./AnimationRow";
 import { SpeedRow } from "./SpeedRow";
 import { ColourSection } from "./ColourSection";
@@ -48,6 +49,17 @@ export function PropertiesPanel() {
   const [shut, setShut] = useState(false);
 
   const showBasic = tab === "Video" && sub === "Basic";
+  /** The controls of the tabs other than Video → Basic. */
+  const extra = (c: Clip) => {
+    const run = (cmd: ReturnType<typeof setClipOpacity>) => store.execute(cmd);
+    if (tab === "Speed") return <SpeedRow clip={c} />;
+    if (tab === "Animate") return <AnimationRow clip={c} run={run} />;
+    if (tab === "Adjust") return <ColourSection clip={c} run={run} />;
+    if (tab === "Video" && sub === "Mask") return <MaskKey part="mask" clip={c} run={run} />;
+    if (tab === "Video" && sub === "Cutout") return <MaskKey part="chroma" clip={c} run={run} />;
+    return null;
+  };
+  const other = clip ? extra(clip) : null;
 
   return (
     <section className="ve-panel ve-props" aria-label="Properties">
@@ -73,7 +85,9 @@ export function PropertiesPanel() {
         </div>
       )}
 
-      {!showBasic ? (
+      {other ? (
+        other
+      ) : !showBasic ? (
         <div className="ve-empty">Nothing to adjust in {tab === "Video" ? sub : tab} yet</div>
       ) : !clip ? (
         <div className="ve-empty">Select a clip to edit its properties</div>
@@ -230,11 +244,8 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
         )}
       </div>
 
-      <SpeedRow clip={clip} />
-      <AnimationRow clip={clip} run={run} />
       <CurveRow clip={clip} run={run} />
       <FlipCrop clip={clip} run={run} />
-      <ColourSection clip={clip} run={run} />
 
       {/* Blend */}
       <div className={`ve-sec${on.blend ? "" : " off"}`}>

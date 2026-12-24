@@ -20,6 +20,8 @@ export interface ProjectSettings {
   height: number;
   /** Display label for the canvas ratio, e.g. "16:9". */
   ratio: string;
+  /** Colour behind the pictures (CSS hex); black when absent. */
+  background?: string;
 }
 
 export type AssetKind = "video" | "audio" | "image";
@@ -147,6 +149,10 @@ export interface Clip {
   assetId: Id;
   /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
   detached?: boolean;
+  /** Shape the picture is cut to; size is a percentage of the largest that fits. */
+  mask?: { shape: "circle" | "rounded" | "cinema"; size: number };
+  /** Colour made see-through (green screen); strength 1-100. */
+  chroma?: { color: string; strength: number };
   /** Preset entrance and exit of the picture. */
   animIn?: Animation;
   animOut?: Animation;

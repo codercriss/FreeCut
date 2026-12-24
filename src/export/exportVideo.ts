@@ -1,3 +1,4 @@
+import { maskBox } from "../model/mask";
 import { cssFilter } from "../model/look";
 import { createGrader } from "./grade";
 import { lookAt } from "../model/keyframes";
@@ -163,9 +164,19 @@ export async function exportVideo(
       const sw = w - sx - (w * look.crop.right) / 100;
       const sh = h - sy - (h * look.crop.bottom) / 100;
       const picture =
-        cssFilter(look.adjust) === "none"
+        cssFilter(look.adjust) === "none" && !clip.chroma
           ? source
-          : (grade ??= createGrader())(source, w, h, look.adjust);
+          : (grade ??= createGrader())(source, w, h, look.adjust, clip.chroma);
+      if (clip.mask) {
+        const m = maskBox(clip.mask, w * k, h * k);
+        g.beginPath();
+        g.moveTo(-m.x + m.round, -m.y);
+        g.arcTo(m.x, -m.y, m.x, m.y, m.round);
+        g.arcTo(m.x, m.y, -m.x, m.y, m.round);
+        g.arcTo(-m.x, m.y, -m.x, -m.y, m.round);
+        g.arcTo(-m.x, -m.y, m.x, -m.y, m.round);
+        g.clip();
+      }
       g.drawImage(picture, sx, sy, sw, sh, (sx - w / 2) * k, (sy - h / 2) * k, sw * k, sh * k);
       g.restore();
     };
@@ -220,7 +231,7 @@ export async function exportVideo(
         }
         // while a video is still seeking, keep the last picture instead of flashing black
         if (!holding && (!v || (!v.seeking && v.readyState >= 2))) {
-          g.fillStyle = "#000";
+          g.fillStyle = project.settings.background ?? "#000";
           g.fillRect(0, 0, size.width, size.height);
           if (clip && source) paint(clip, source, w, h, frame);
           const above = visualLayers(project, Math.floor(frame)).slice(1);
