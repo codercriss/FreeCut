@@ -3246,3 +3246,19 @@ html {
   grid-column: 2 / -1;
   width: 100%;
 }
+
+/* tab drop-downs in the app's colours, not Safari's blue */
+.ve-tabsec .ve-row > select {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 28px 0 10px;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  font: inherit;
+  background: var(--field)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23aaa' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+}

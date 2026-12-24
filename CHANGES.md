@@ -1,3 +1,3 @@
-# CHANGES — v1.43.0 → v1.43.1
+# CHANGES — v1.43.1 → v1.43.2
 
-- Undid the card redesign. Tab controls look as before, with the spacing and alignment of Video → Basic.
+- Speed, Animate, Adjust, Mask and Cutout have the same side padding and scrolling as Basic; drop-downs use the app’s colours.

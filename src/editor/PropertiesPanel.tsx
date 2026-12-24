@@ -86,7 +86,8 @@ export function PropertiesPanel() {
       )}
 
       {other ? (
-        other
+        // the same padded, scrolling body as Video → Basic
+        <div className="ve-rbody ve-hide-sb">{other}</div>
       ) : !showBasic ? (
         <div className="ve-empty">Nothing to adjust in {tab === "Video" ? sub : tab} yet</div>
       ) : !clip ? (
