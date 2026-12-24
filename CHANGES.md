@@ -1,4 +1,3 @@
-# CHANGES — v1.43.3 → v1.43.4
+# CHANGES — v1.43.4 → v1.43.5
 
-- Export: back to one video element per file (the approach that exported before), waits for a picture before recording, always feeds the recorder, releases video decoders afterwards, and reports details if the file is empty.
-- The 1.43.3 change did not fix the empty export.
+- Export tests each recording format for a moment and uses one that produces data; HD-rated H.264 formats are tried first. **Not tested on a device.**

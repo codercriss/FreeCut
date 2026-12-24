@@ -8,10 +8,12 @@ import { activeVisualClip, visualLayers } from "../model/selectors";
 import type { Clip, Project } from "../model/types";
 
 const TYPES = [
-  "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+  "video/mp4;codecs=avc1.4D4028,mp4a.40.2",
+  "video/mp4;codecs=avc1.64001F,mp4a.40.2",
   "video/mp4",
   "video/webm;codecs=vp9,opus",
   "video/webm",
+  "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
 ];
 
 export const pickType = (supported: (t: string) => boolean): string | undefined =>
@@ -23,6 +25,40 @@ export interface ExportOptions {
   fps: number;
   /** Bits per pixel per frame. */
   detail: number;
+}
+
+/**
+ * A phone may accept a format and then record nothing (seen on iPhone). So record a moment with each one and keep the
+ * first that produces data. `undefined` lets the browser choose.
+ */
+async function workingType(
+  stream: MediaStream,
+  bits: number,
+  tick: () => void,
+): Promise<{ mimeType?: string } | null> {
+  const choices = [...TYPES.filter((t) => MediaRecorder.isTypeSupported(t)), undefined];
+  for (const mimeType of choices) {
+    try {
+      const probe = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bits });
+      let bytes = 0;
+      probe.ondataavailable = (e) => (bytes += e.data.size);
+      const stopped = new Promise<void>((done) => {
+        probe.onstop = () => done();
+        probe.onerror = () => done();
+        setTimeout(done, 4000);
+      });
+      probe.start(1000);
+      const timer = setInterval(tick, 33);
+      await new Promise((done) => setTimeout(done, 700));
+      if (probe.state !== "inactive") probe.stop();
+      await stopped;
+      clearInterval(timer);
+      if (bytes > 0) return { mimeType };
+    } catch {
+      // not usable: try the next one
+    }
+  }
+  return null;
 }
 
 /** The project's shape at the chosen resolution, with even numbers. */
@@ -130,8 +166,16 @@ export async function exportVideo(
     const stream = canvas.captureStream(options.fps);
     out.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     const chunks: Blob[] = [];
+    const found = await workingType(stream, bitrate(size, options), () =>
+      g.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1),
+    );
+    if (!found)
+      throw new Error(
+        `This phone recorded nothing in any format at ${size.width}x${size.height}. Try 480p.`,
+      );
+    if (signal.aborted) throw new Error("Export cancelled.");
     recorder = new MediaRecorder(stream, {
-      mimeType: type,
+      mimeType: found.mimeType,
       videoBitsPerSecond: bitrate(size, options),
     });
     recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -241,10 +285,11 @@ export async function exportVideo(
     });
     recorder.stop();
     await stopped;
-    const video = new Blob(chunks, { type: type.split(";")[0] });
+    const used = recorder.mimeType || found.mimeType || type;
+    const video = new Blob(chunks, { type: used.split(";")[0] });
     if (!video.size)
       throw new Error(
-        `The recording came out empty. Details: ${type}, ${size.width}x${size.height}, ` +
+        `The recording came out empty. Details: ${used}, ${size.width}x${size.height}, ` +
           `${drawn}/${ticks} frames, ${chunks.length} parts, sound ${audio.state}.`,
       );
     return video;
