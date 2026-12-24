@@ -1,4 +1,4 @@
-# CHANGES — v1.43.2 → v1.43.3
+# CHANGES — v1.43.3 → v1.43.4
 
-- Export: no longer pauses the recorder (likely cause of 0 KB files on iPhone); an empty recording is reported, not offered. **Not tested on a device.**
-- Blend mode drop-down styled like the others.
+- Export: back to one video element per file (the approach that exported before), waits for a picture before recording, always feeds the recorder, releases video decoders afterwards, and reports details if the file is empty.
+- The 1.43.3 change did not fix the empty export.

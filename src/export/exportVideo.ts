@@ -59,14 +59,6 @@ export async function exportVideo(
   void audio.resume();
   const videos = new Map<string, HTMLVideoElement>();
   const layerVideos = new Map<string, HTMLVideoElement>();
-  let runs: HTMLVideoElement[] = [];
-  const position = (v: HTMLVideoElement, at: number) =>
-    new Promise<void>((done) => {
-      if (Math.abs(v.currentTime - at) <= 0.02) return done();
-      v.addEventListener("seeked", () => done(), { once: true });
-      setTimeout(done, 3000);
-      v.currentTime = at;
-    });
   const images = new Map<string, HTMLImageElement>();
   const urls: string[] = [];
   let recorder: MediaRecorder | undefined;
@@ -94,6 +86,11 @@ export async function exportVideo(
         // iOS only loads and unlocks a video once it has been asked to play
         await v.play().catch(() => undefined);
         v.pause();
+        if (v.readyState < 2)
+          await new Promise<void>((done) => {
+            v.addEventListener("loadeddata", () => done(), { once: true });
+            setTimeout(done, 5000);
+          });
         videos.set(asset.id, v);
       }
     }
@@ -111,25 +108,6 @@ export async function exportVideo(
       v.currentTime = clip.sourceIn / fps;
       layerVideos.set(clip.id, v);
     }
-
-    // One video element per continuous run of footage, each already waiting at its first picture. A cut then only
-    // has to press play: pausing MediaRecorder to seek gives an empty file on iPhone.
-    const segment = (c: Clip) =>
-      `${c.assetId}|${c.speed}|${Math.round(c.sourceIn - c.start * c.speed)}`;
-    const segments = new Map<string, HTMLVideoElement>();
-    for (const clip of [...project.clips].sort((a, b) => a.start - b.start)) {
-      const track = project.tracks.find((t) => t.id === clip.trackId);
-      const loaded = videos.get(clip.assetId);
-      if (!track || track.kind === "audio" || !loaded || segments.has(segment(clip))) continue;
-      const v = loaded.cloneNode() as HTMLVideoElement;
-      v.muted = true;
-      v.playsInline = true;
-      await v.play().catch(() => undefined);
-      v.pause();
-      await position(v, clip.sourceIn / fps);
-      segments.set(segment(clip), v);
-    }
-    runs = [...segments.values()];
 
     const out = audio.createMediaStreamDestination();
     const plan = planAudio(project, 0);
@@ -207,6 +185,9 @@ export async function exportVideo(
       g.drawImage(picture, sx, sy, sw, sh, (sx - w / 2) * k, (sy - h / 2) * k, sw * k, sh * k);
       g.restore();
     };
+    let shown: string | undefined;
+    let drawn = 0;
+    let ticks = 0;
     await new Promise<void>((resolve, reject) => {
       const draw = () => {
         if (signal.aborted) return reject(new Error("Export cancelled."));
@@ -215,23 +196,25 @@ export async function exportVideo(
         const frame = Math.max(0, (audio.currentTime - t0) * fps);
         if (frame >= end) return resolve();
         const clip = activeVisualClip(project, Math.floor(frame));
-        const v = clip && segments.get(segment(clip));
-        segments.forEach((other) => other !== v && other.pause());
+        const v = clip && videos.get(clip.assetId);
+        videos.forEach((other) => other !== v && other.pause());
         let source: CanvasImageSource | undefined = clip && images.get(clip.assetId);
         let w = 0;
         let h = 0;
         if (source) ({ naturalWidth: w, naturalHeight: h } = source as HTMLImageElement);
         if (clip && v) {
           const want = (clip.sourceIn + (frame - clip.start) * clip.speed) / fps;
-          const lag = want - v.currentTime;
-          // a touch faster while slightly behind (just after a cut); seek only if it is far out
-          v.playbackRate = clip.speed * (lag > 0.06 ? 1.15 : 1);
-          if (!v.seeking && Math.abs(lag) > 0.3) v.currentTime = want;
+          v.playbackRate = clip.speed;
+          if (!v.seeking && (shown !== clip.id || Math.abs(v.currentTime - want) > 0.25))
+            v.currentTime = want;
           if (v.paused) void v.play().catch(() => undefined);
           [source, w, h] = [v, v.videoWidth, v.videoHeight];
         }
         // while a video is still seeking, keep the last picture instead of flashing black
+        // the recorder only gets a frame when the canvas changes, so touch it even while a video is busy
+        g.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
         if (!v || (!v.seeking && v.readyState >= 2)) {
+          drawn += 1;
           g.fillStyle = project.settings.background ?? "#000";
           g.fillRect(0, 0, size.width, size.height);
           if (clip && source) paint(clip, source, w, h, frame);
@@ -249,6 +232,8 @@ export async function exportVideo(
             } else if (img) paint(top, img, img.naturalWidth, img.naturalHeight, frame);
           }
         }
+        shown = clip?.id;
+        ticks += 1;
         onProgress(frame / end);
         requestAnimationFrame(draw);
       };
@@ -258,13 +243,18 @@ export async function exportVideo(
     await stopped;
     const video = new Blob(chunks, { type: type.split(";")[0] });
     if (!video.size)
-      throw new Error("The recording came out empty. Restart the phone and try 720p at 30.");
+      throw new Error(
+        `The recording came out empty. Details: ${type}, ${size.width}x${size.height}, ` +
+          `${drawn}/${ticks} frames, ${chunks.length} parts, sound ${audio.state}.`,
+      );
     return video;
   } finally {
     if (recorder && recorder.state !== "inactive") recorder.stop();
-    videos.forEach((v) => v.pause());
-    layerVideos.forEach((v) => v.pause());
-    runs.forEach((v) => v.pause());
+    [...videos.values(), ...layerVideos.values()].forEach((v) => {
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    });
     urls.forEach((u) => URL.revokeObjectURL(u));
     void audio.close();
   }
