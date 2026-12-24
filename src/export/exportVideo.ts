@@ -146,6 +146,13 @@ export async function exportVideo(
     }
 
     const out = audio.createMediaStreamDestination();
+    // an all-but-silent signal keeps the sound track delivering from the first moment; iPhone may record nothing
+    // while it is empty
+    const hum = audio.createOscillator();
+    const hush = audio.createGain();
+    hush.gain.value = 0.0001;
+    hum.connect(hush).connect(out);
+    hum.start();
     const plan = planAudio(project, 0);
     const sounds = new Map<string, AudioBuffer>();
     for (const id of plan.mediaIds) {
@@ -166,12 +173,14 @@ export async function exportVideo(
     const stream = canvas.captureStream(options.fps);
     out.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     const chunks: Blob[] = [];
-    const found = await workingType(stream, bitrate(size, options), () =>
-      g.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1),
-    );
+    let tock = 0;
+    const found = await workingType(stream, bitrate(size, options), () => {
+      g.fillStyle = `rgb(${(tock = (tock + 9) % 40)}, 0, 0)`;
+      g.fillRect(0, 0, 4, 4);
+    });
     if (!found)
       throw new Error(
-        `This phone recorded nothing in any format at ${size.width}x${size.height}. Try 480p.`,
+        `This phone recorded nothing in any format at ${size.width}x${size.height}. Tap “Run recording test” below.`,
       );
     if (signal.aborted) throw new Error("Export cancelled.");
     recorder = new MediaRecorder(stream, {

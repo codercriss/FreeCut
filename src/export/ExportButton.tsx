@@ -1,3 +1,4 @@
+import { recordingTest } from "./recordingTest";
 import { X } from "lucide-react";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -42,6 +43,7 @@ export function ExportButton({ className, children }: { className: string; child
   const [options, setOptions] = useState<ExportOptions>({ res: 720, fps: 30, detail: 0.12 });
   const [done, setDone] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const [report, setReport] = useState("");
   const [error, setError] = useState("");
   const [file, setFile] = useState<{ file: File; url: string } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -203,6 +205,20 @@ export function ExportButton({ className, children }: { className: string; child
                   </button>
                 </div>
               </div>
+            )}
+            {phase === "failed" && (
+              <>
+                <button
+                  className="ve-export-main"
+                  onClick={() => {
+                    setReport("Testing… about 8 seconds");
+                    void recordingTest().then(setReport);
+                  }}
+                >
+                  Run recording test
+                </button>
+                {report && <p>{report}</p>}
+              </>
             )}
             {phase === "failed" && (
               <button className="ve-export-main" onClick={() => reset("settings")}>

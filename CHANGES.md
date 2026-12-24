@@ -1,3 +1,5 @@
-# CHANGES — v1.43.4 → v1.43.5
+# CHANGES — v1.43.5 → v1.43.6
 
-- Export tests each recording format for a moment and uses one that produces data; HD-rated H.264 formats are tried first. **Not tested on a device.**
+- Export keeps a near-silent signal on the sound track; the format test changes pixels.
+- “Run recording test” on a failed export reports what the phone can record.
+- The empty-export problem on iPhone X is still **open**.
