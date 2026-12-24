@@ -3242,6 +3242,7 @@ html {
 .ve-tabsec .ve-pct {
   font-variant-numeric: tabular-nums;
 }
+select.ve-select-field,
 .ve-tabsec .ve-row > select {
   grid-column: 2 / -1;
   width: 100%;

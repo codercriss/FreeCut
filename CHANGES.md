@@ -1,3 +1,4 @@
-# CHANGES — v1.43.1 → v1.43.2
+# CHANGES — v1.43.2 → v1.43.3
 
-- Speed, Animate, Adjust, Mask and Cutout have the same side padding and scrolling as Basic; drop-downs use the app’s colours.
+- Export: no longer pauses the recorder (likely cause of 0 KB files on iPhone); an empty recording is reported, not offered. **Not tested on a device.**
+- Blend mode drop-down styled like the others.
