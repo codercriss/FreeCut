@@ -1,3 +1,4 @@
+import { hasEffects } from "../model/effects";
 import { Handles } from "./Handles";
 import { maskPath } from "../model/mask";
 import { KeyCanvas } from "./KeyCanvas";
@@ -545,7 +546,7 @@ export function Stage({ frame }: { frame: number }) {
                 liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
               />
             )}
-            {clip?.chroma && <KeyCanvas chroma={clip.chroma} />}
+            {clip && (clip.chroma || hasEffects(clip)) && <KeyCanvas clip={clip} />}
           </div>
         </div>
         <OverlayLayers frame={frame} playing={playing} />

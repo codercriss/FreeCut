@@ -1,3 +1,4 @@
+import { effectAmounts, hasEffects } from "../model/effects";
 import { maskBox } from "../model/mask";
 import { cssFilter } from "../model/look";
 import { createGrader } from "./grade";
@@ -222,9 +223,17 @@ export async function exportVideo(
       const sw = w - sx - (w * look.crop.right) / 100;
       const sh = h - sy - (h * look.crop.bottom) / 100;
       const picture =
-        cssFilter(look.adjust) === "none" && !clip.chroma
+        cssFilter(look.adjust) === "none" && !clip.chroma && !hasEffects(clip)
           ? source
-          : (grade ??= createGrader())(source, w, h, look.adjust, clip.chroma);
+          : (grade ??= createGrader())(
+              source,
+              w,
+              h,
+              look.adjust,
+              clip.chroma,
+              effectAmounts(clip),
+              frame / project.settings.fps,
+            );
       if (clip.mask) {
         const m = maskBox(clip.mask, w * k, h * k);
         g.beginPath();

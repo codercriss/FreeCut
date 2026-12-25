@@ -19,6 +19,7 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Canvas**: `settings.width/height/background`; preview frame and export both follow them.
 - **Masks** (`model/mask.ts`) and **green screen** (`KeyCanvas.tsx` in preview, the same shader in export).
 - **On-screen handles** (`Handles.tsx`, maths in `model/gesture.ts`): drag, pinch, twist, wheel on the paused preview.
+- **Effects** (`model/effects.ts`): one shader in `export/grade.ts` serves preview and export.
 - **Speed**: `setClipSpeed` changes length, keeping the same footage; preview, sound and export already read `clip.speed`.
 - **Colour**: CSS filters in the preview, the same sums in a WebGL pass (`export/grade.ts`) for export.
 - **Layers and blend**: `visualLayers` stacks main then overlays; `OverlayLayers.tsx` previews them, `paint` in the export draws them.

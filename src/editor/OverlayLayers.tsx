@@ -1,3 +1,4 @@
+import { hasEffects } from "../model/effects";
 import { maskPath } from "../model/mask";
 import { KeyCanvas } from "./KeyCanvas";
 import { useEffect, useRef } from "react";
@@ -66,7 +67,7 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
         ) : (
           <video ref={video} src={url} muted playsInline preload="auto" />
         )}
-        {clip.chroma && <KeyCanvas chroma={clip.chroma} />}
+        {(clip.chroma || hasEffects(clip)) && <KeyCanvas clip={clip} />}
       </div>
     </div>
   );

@@ -82,6 +82,8 @@ export interface ClipEffect {
   id: Id;
   type: string;
   name: string;
+  /** 0-100; 50 when absent. */
+  strength?: number;
 }
 
 /** Which Properties sections are switched on for this clip (the little checkboxes). */

@@ -1,5 +1,4 @@
-# CHANGES — v1.43.5 → v1.43.6
+# CHANGES — v1.43.6 → v1.44.0
 
-- Export keeps a near-silent signal on the sound track; the format test changes pixels.
-- “Run recording test” on a failed export reports what the phone can record.
-- The empty-export problem on iPhone X is still **open**.
+- Docs: Phase 3 confirmed, export fix recorded.
+- Phase 4 start: Pixelate, Blur, RGB split, Film grain, Vignette with strength, in preview and export.

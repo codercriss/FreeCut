@@ -205,7 +205,7 @@ Each phase lists **scope**, **new capabilities beyond what the UI currently sugg
 **Why now:** WebCodecs/muxing/Safari behaviour is the biggest unknown in the whole product — find out in a small phase, not in Phase 7.
 **Acceptance:** import → trim/arrange in the timeline → export; the result plays with correct audio sync in QuickTime/Safari, Chrome and VLC; cancel works; a 60 s 1080p30 export completes on a mid-range laptop and on a recent iPhone (or a documented, user-visible limit).
 
-### Phase 3 — Properties & animation
+### Phase 3 — Properties & animation ✔ confirmed by owner test edit (v1.43.6, 2026-12-25; reverse and stabilise moved later)
 **Scope**
 - **Basic:** position X/Y (numeric + on-canvas handles), scale (uniform/non-uniform), rotation, flip, crop, anchor point, opacity, **blend modes** (real list: multiply, screen, overlay, etc.), numeric entry on every field (NumberBox gets real input + drag-scrub).
 - **Speed:** constant (0.1×–100×), **speed curves** with presets, reverse, freeze frame, optical-flow/frame-blend smoothing (quality tiers), pitch-preserve toggle.

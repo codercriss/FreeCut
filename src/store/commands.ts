@@ -822,3 +822,30 @@ export const setClipPose = (clipId: Id, frame: Frame, pose: Pose): Command =>
     },
     true,
   );
+
+/** Add an effect to a clip (once per type), switching the Effects section on. */
+export const addClipEffect = (clipId: Id, effectId: Id, type: string, name: string): Command =>
+  clipCmd("clip.addEffect", "Add effect", clipId, (c) =>
+    c.effects.some((e) => e.type === type)
+      ? c
+      : {
+          ...c,
+          effects: [...c.effects, { id: effectId, type, name, strength: 50 }],
+          sections: { ...c.sections, effects: true },
+        },
+  );
+
+export const setEffectStrength = (clipId: Id, effectId: Id, value: number): Command =>
+  clipCmd(
+    `clip.effect.${effectId}`,
+    "Effect strength",
+    clipId,
+    (c) => {
+      const strength = clamp(Math.round(value), 0, 100);
+      return {
+        ...c,
+        effects: c.effects.map((e) => (e.id === effectId ? { ...e, strength } : e)),
+      };
+    },
+    true,
+  );

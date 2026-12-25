@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { AddEffect, EffectStrength } from "./EffectControls";
 import { MaskKey } from "./MaskKey";
 import { AnimationRow } from "./AnimationRow";
 import { SpeedRow } from "./SpeedRow";
@@ -8,7 +10,7 @@ import { CurveRow } from "./CurveRow";
 import { keyAt, valuesAt } from "../model/keyframes";
 import type { KeyValues } from "../model/types";
 import { useControls, useFrame } from "../engine/playback";
-import { Pencil, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { clipById } from "../model/selectors";
 import type { Clip, ClipSection } from "../model/types";
@@ -183,20 +185,21 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
         />
         <div className="ve-sec-body">
           {clip.effects.map((fx, i) => (
-            <Row key={fx.id} label={`NO ${i + 1}`}>
-              <span className="ve-val strong">{fx.name}</span>
-              <button className="ve-mini" aria-label={`Edit ${fx.name}`}>
-                <Pencil size={10} strokeWidth={1.9} />
-              </button>
-              <button
-                className="ve-mini"
-                aria-label={`Remove ${fx.name}`}
-                onClick={() => run(removeClipEffect(id, fx.id))}
-              >
-                <Trash2 size={10} strokeWidth={1.9} />
-              </button>
-            </Row>
+            <Fragment key={fx.id}>
+              <Row label={`NO ${i + 1}`}>
+                <span className="ve-val strong">{fx.name}</span>
+                <button
+                  className="ve-mini"
+                  aria-label={`Remove ${fx.name}`}
+                  onClick={() => run(removeClipEffect(id, fx.id))}
+                >
+                  <Trash2 size={10} strokeWidth={1.9} />
+                </button>
+              </Row>
+              <EffectStrength clip={clip} fx={fx} run={run} />
+            </Fragment>
           ))}
+          <AddEffect clip={clip} run={run} />
         </div>
       </div>
 

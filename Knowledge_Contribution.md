@@ -602,6 +602,11 @@ The 1.4.1 retest surfaced one iOS-specific bug the sandbox could only reason abo
 - `execute` wraps each command in `linked()`, which carries timing changes and deletes to the partner, so commands need not know about links.
 - **Gotcha:** split must give the right halves a new `linkId`, or all four pieces would move together; duplicate and paste drop it.
 
+### L-075 — iPhone export recorded nothing (0 KB)   (2026-12-25 · export · iOS 16 · **confirmed working by the owner**)
+- **Symptom:** MediaRecorder handed back only empty parts in every format, though frames were drawn and sound was "running".
+- **What preceded the fix:** 1.43.6 feeds a near-silent oscillator into the sound track and changes pixels during the format test. Removing `pause()` and changing formats had not helped.
+- **Caveat:** which of the two changes fixed it is not proven; keep both.
+
 ---
 
 ## B4. Glossary

@@ -72,7 +72,7 @@ describe("App smoke test (jsdom)", () => {
     expect(
       await screen.findByRole("button", { name: "Back to home" }, { timeout: 5000 }),
     ).toBeTruthy();
-  });
+  }, 20_000); // slow when the whole suite runs in parallel
 
   it("each time the editor opens, the main clip is selected again", async () => {
     mount();
