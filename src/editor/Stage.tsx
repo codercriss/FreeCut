@@ -1,3 +1,5 @@
+import { motionOf } from "../model/motion";
+import { withAdjustments } from "../model/adjustment";
 import { hasEffects } from "../model/effects";
 import { Handles } from "./Handles";
 import { maskPath } from "../model/mask";
@@ -498,7 +500,9 @@ export function Stage({ frame }: { frame: number }) {
       controls.restart();
     }
   }, [source, frame, playing, controls]);
-  const look = lookAt(clip, frame);
+  const project = useProject((p) => p);
+  const shown = clip && withAdjustments(project, clip, frame);
+  const look = lookAt(shown, frame);
   const ratio = useProject((p) => p.settings.width / p.settings.height);
   const picture = asset?.width && asset.height ? asset.width / asset.height : ratio;
   // the black sides may run off screen only while there is nothing on them: no overlay, move, zoom or turn
@@ -548,7 +552,9 @@ export function Stage({ frame }: { frame: number }) {
                 liveTime={live && clip ? () => stageTime(clip, live(), fps) : undefined}
               />
             )}
-            {clip && (clip.chroma || hasEffects(clip)) && <KeyCanvas clip={clip} />}
+            {shown && (shown.chroma || hasEffects(shown)) && (
+              <KeyCanvas clip={shown} motion={motionOf(shown, frame, picture, ratio)} />
+            )}
           </div>
         </div>
         <OverlayLayers frame={frame} playing={playing} />

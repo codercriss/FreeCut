@@ -1,3 +1,4 @@
+import type { Motion } from "../model/motion";
 import { filterOf } from "../model/filters";
 import { effectAmounts } from "../model/effects";
 import { useEffect, useRef } from "react";
@@ -8,7 +9,7 @@ import type { Clip } from "../model/types";
 let grader: ReturnType<typeof createGrader> | undefined; // one GPU context for the whole preview
 
 /** Green screen and effects in the preview: redraws the sibling video or image through the shader. */
-export function KeyCanvas({ clip }: { clip: Clip }) {
+export function KeyCanvas({ clip, motion }: { clip: Clip; motion?: Motion }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let frame = 0;
@@ -34,6 +35,7 @@ export function KeyCanvas({ clip }: { clip: Clip }) {
           effectAmounts(clip),
           video ? source.currentTime : performance.now() / 1000, // stills animate too
           filterOf(clip),
+          motion,
         );
         if (out.width !== w || out.height !== h) Object.assign(out, { width: w, height: h });
         const g = out.getContext("2d")!;
@@ -45,6 +47,6 @@ export function KeyCanvas({ clip }: { clip: Clip }) {
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [clip]);
+  }, [clip, motion]);
   return <canvas ref={ref} className="ve-keyed" />;
 }

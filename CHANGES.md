@@ -1,3 +1,4 @@
-# CHANGES — v1.46.0 → v1.47.0
+# CHANGES — v1.49.0 → v1.50.0
 
-- Effects: glitch, VHS, glow, shake, flash, mirror.
+- Phone: Edit swaps the bottom bar for Video, Audio, Speed, Animate, Adjust, AI stylize; each opens its panel. No second bar inside panels.
+- Effects, Filters and Transition show preview grids.

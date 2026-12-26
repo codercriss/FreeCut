@@ -22,6 +22,9 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Effects** (`model/effects.ts`): one shader in `export/grade.ts` serves preview and export.
 - **Transitions**: half stored on each of two touching clips (`transOut`, `transIn`), drawn by `lookAt`, so one video plays at a time.
 - **Filters** (`model/filters.ts`): presets as saturation, contrast, lift and tint in the same shader.
+- **Adjustment layers** (`model/adjustment.ts`): a clip with no picture; its effects, filter and colour are merged into each clip beneath.
+- **Motion blur** (`model/motion.ts`): how far the picture moves in a frame; the shader averages 13 samples along it.
+- **Phone navigation:** `MobileApp.tsx` swaps the bottom bar for clip tools under Edit. `LookGrid.tsx` shows effects, filters and transitions with previews from `previews.ts`.
 - **Speed**: `setClipSpeed` changes length, keeping the same footage; preview, sound and export already read `clip.speed`.
 - **Colour**: CSS filters in the preview, the same sums in a WebGL pass (`export/grade.ts`) for export.
 - **Layers and blend**: `visualLayers` stacks main then overlays; `OverlayLayers.tsx` previews them, `paint` in the export draws them.

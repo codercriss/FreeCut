@@ -1,3 +1,5 @@
+import { motionOf } from "../model/motion";
+import { withAdjustments } from "../model/adjustment";
 import { hasEffects } from "../model/effects";
 import { maskPath } from "../model/mask";
 import { KeyCanvas } from "./KeyCanvas";
@@ -32,6 +34,7 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
   const fps = useProject((p) => p.settings.fps);
   const ratio = useProject((p) => p.settings.width / p.settings.height);
   const url = useMediaUrl(asset?.source.type === "stored" ? asset.source.mediaId : null);
+  const project = useProject((p) => p);
   const video = useRef<HTMLVideoElement>(null);
   const time = Math.max(0, (clip.sourceIn + (frame - clip.start) * clip.speed) / fps);
 
@@ -46,7 +49,8 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
   }, [time, playing, clip.speed, url]);
 
   if (!url || !asset) return null;
-  const look = lookAt(clip, frame);
+  const shown = withAdjustments(project, clip, frame);
+  const look = lookAt(shown, frame);
   const picture = asset.width && asset.height ? asset.width / asset.height : ratio;
   const sx = look.flipX ? -look.scale : look.scale;
   const sy = look.flipY ? -look.scale : look.scale;
@@ -67,7 +71,9 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
         ) : (
           <video ref={video} src={url} muted playsInline preload="auto" />
         )}
-        {(clip.chroma || hasEffects(clip)) && <KeyCanvas clip={clip} />}
+        {(shown.chroma || hasEffects(shown)) && (
+          <KeyCanvas clip={shown} motion={motionOf(shown, frame, picture, ratio)} />
+        )}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { ADJUSTMENT_ID } from "../model/adjustment";
 import type { Transition } from "../model/types";
 import type { Pose } from "../model/gesture";
 import type { Animation } from "../model/types";
@@ -908,4 +909,53 @@ export const setFilterName = (clipId: Id, name: string | undefined, all = false)
       return { ...c, filter, sections: { ...c.sections, filters: true } };
     }),
   }),
+});
+
+/** Put a new adjustment layer, on its own track above everything, from `at` for `length` frames. */
+export const addAdjustmentLayer = (
+  at: Frame,
+  length: Frame,
+  [clipId, trackId]: readonly [Id, Id],
+): Command => ({
+  type: "clip.adjustmentLayer",
+  label: "Adjustment layer",
+  apply: (p) => {
+    if (p.clips.some((c) => c.id === clipId)) return p;
+    const asset = {
+      id: ADJUSTMENT_ID,
+      kind: "image" as const,
+      name: "Adjustment layer",
+      durationFrames: length,
+      source: { type: "generated" as const, scene: "", thumb: "" },
+    };
+    const track = {
+      id: trackId,
+      kind: "overlay" as const,
+      name: "Adjustment",
+      muted: false,
+      locked: false,
+      hidden: false,
+    };
+    const clip: Clip = {
+      id: clipId,
+      trackId,
+      assetId: ADJUSTMENT_ID,
+      start: at,
+      duration: length,
+      sourceIn: 0,
+      speed: 1,
+      transform: { ...DEFAULT_TRANSFORM },
+      opacity: 100,
+      blend: "normal",
+      filter: null,
+      effects: [],
+      sections: { ...DEFAULT_SECTIONS, effects: true, filters: true },
+    };
+    return {
+      ...p,
+      assets: p.assets.some((a) => a.id === ADJUSTMENT_ID) ? p.assets : [...p.assets, asset],
+      tracks: [track, ...p.tracks],
+      clips: [...p.clips, clip],
+    };
+  },
 });

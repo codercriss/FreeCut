@@ -1,3 +1,4 @@
+import { Film, Gauge, Sparkles, Volume2, Wand2 } from "lucide-react";
 import { PreviewResizer } from "./PreviewResizer";
 import { ExportButton } from "../export/ExportButton";
 import {
@@ -25,13 +26,25 @@ import { SceneDefs } from "./footage/scenes";
 import { LevelMeter } from "./LevelMeter";
 import { MEDIA_TABS, MediaPanel, type MediaTabId } from "./MediaPanel";
 import { Stage } from "./PlayerPanel";
-import { PropertiesPanel } from "./PropertiesPanel";
+import { PROP_TABS, PropertiesPanel, type PropTab } from "./PropertiesPanel";
 import { saveLabel } from "./saveLabel";
 import { MobileTimeline } from "./timeline/MobileTimeline";
 
 /* ───────────── mobile shell ───────────── */
 type ToolId = "edit" | MediaTabId;
-const M_TOOLS = [{ id: "edit" as const, label: "Edit", Icon: SlidersHorizontal }, ...MEDIA_TABS];
+const ORDER = ["media", "audio", "text", "stickers", "effects", "filters", "transition"];
+const M_TOOLS = [
+  { id: "edit" as const, label: "Edit", Icon: SlidersHorizontal },
+  ...[...MEDIA_TABS].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)),
+];
+const EDIT_ICONS = {
+  Video: Film,
+  Audio: Volume2,
+  Speed: Gauge,
+  Animate: Sparkles,
+  Adjust: SlidersHorizontal,
+  "AI stylize": Wand2,
+} as const;
 
 function MobileTopBar() {
   const { goHome } = useContext(NavContext);
@@ -104,11 +117,19 @@ function MobileToolbar({
   onOpen,
   toolsHidden,
   onToggleTools,
+  editing,
+  tab,
+  onTab,
+  onBack,
 }: {
   active: ToolId | null;
   onOpen: (id: ToolId) => void;
   toolsHidden: boolean;
   onToggleTools: () => void;
+  editing: boolean;
+  tab: PropTab | null;
+  onTab: (tab: PropTab) => void;
+  onBack: () => void;
 }) {
   return (
     <nav className="ve-mob-toolbar ve-hide-sb" aria-label="Tools">
@@ -120,16 +141,37 @@ function MobileToolbar({
       >
         <ChevronDown size={21} strokeWidth={2} />
       </button>
-      {M_TOOLS.map(({ id, label, Icon }) => (
-        <button
-          key={id}
-          className={`ve-mob-tool${active === id ? " on" : ""}`}
-          onClick={() => onOpen(id)}
-        >
-          <Icon size={21} strokeWidth={1.6} />
-          <span>{label}</span>
-        </button>
-      ))}
+      {editing ? (
+        <>
+          <button className="ve-mob-tool ve-mob-back" aria-label="Back" onClick={onBack}>
+            <ChevronLeft size={21} strokeWidth={2.2} />
+          </button>
+          {PROP_TABS.map((t) => {
+            const Icon = EDIT_ICONS[t];
+            return (
+              <button
+                key={t}
+                className={`ve-mob-tool${tab === t ? " on" : ""}`}
+                onClick={() => onTab(t)}
+              >
+                <Icon size={21} strokeWidth={1.6} />
+                <span>{t}</span>
+              </button>
+            );
+          })}
+        </>
+      ) : (
+        M_TOOLS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            className={`ve-mob-tool${active === id ? " on" : ""}`}
+            onClick={() => onOpen(id)}
+          >
+            <Icon size={21} strokeWidth={1.6} />
+            <span>{label}</span>
+          </button>
+        ))
+      )}
     </nav>
   );
 }
@@ -139,15 +181,18 @@ export function MobileApp() {
   const [sheet, setSheet] = useState<"media" | "edit" | null>(launch?.sheet ?? null);
   const [mediaTab, setMediaTab] = useState<MediaTabId>("media");
   const [toolsHidden, setToolsHidden] = useState(false);
+  // "Edit" only swaps the bottom bar for the clip's tools; a tool then opens its panel
+  const [editing, setEditing] = useState(launch?.sheet === "edit");
+  const [propTab, setPropTab] = useState<PropTab>("Video");
   const open = (id: ToolId) => {
-    if (id === "edit") setSheet("edit");
+    if (id === "edit") setEditing(true);
     else {
       setMediaTab(id);
       setSheet("media");
     }
   };
   const activeTool: ToolId | null = sheet === "edit" ? "edit" : sheet === "media" ? mediaTab : null;
-  const title = sheet === "edit" ? "Edit" : MEDIA_TABS.find((t) => t.id === mediaTab)?.label;
+  const title = sheet === "edit" ? propTab : MEDIA_TABS.find((t) => t.id === mediaTab)?.label;
 
   return (
     <div className="ve-app ve-mobile">
@@ -162,6 +207,16 @@ export function MobileApp() {
           onOpen={open}
           toolsHidden={toolsHidden}
           onToggleTools={() => setToolsHidden(!toolsHidden)}
+          editing={editing}
+          tab={sheet === "edit" ? propTab : null}
+          onTab={(t) => {
+            setPropTab(t);
+            setSheet("edit");
+          }}
+          onBack={() => {
+            setEditing(false);
+            setSheet(null);
+          }}
         />
 
         <div
@@ -178,7 +233,7 @@ export function MobileApp() {
           </div>
           <div className="ve-mob-sheet-body">
             <div className="ve-mob-pane" style={{ display: sheet === "edit" ? "flex" : "none" }}>
-              <PropertiesPanel />
+              <PropertiesPanel tab={propTab} />
             </div>
             <div className="ve-mob-pane" style={{ display: sheet === "media" ? "flex" : "none" }}>
               <MediaPanel tab={mediaTab} onTab={setMediaTab} />

@@ -1,3 +1,4 @@
+import { LookGrid } from "./LookGrid";
 import {
   Film,
   Filter,
@@ -387,7 +388,9 @@ export function MediaPanel({ tab: tabProp, onTab, rail = false }: Props) {
         onChange={(e) => takeFiles(e.target.files)}
       />
 
-      {shut ? null : tab !== "media" ? (
+      {shut ? null : tab === "effects" || tab === "filters" || tab === "transition" ? (
+        <LookGrid kind={tab} />
+      ) : tab !== "media" ? (
         <div className="ve-empty">{tabLabel} library is empty</div>
       ) : (
         <div className="ve-media-body">

@@ -10,7 +10,7 @@ const clip = (on: boolean) =>
 
 describe("effects", () => {
   it("offers every effect the shader draws", () => {
-    expect(Object.keys(effectAmounts(undefined))).toHaveLength(11);
+    expect(Object.keys(effectAmounts(undefined))).toHaveLength(12);
   });
   it("reads strengths, and ignores a switched-off section", () => {
     expect(effectAmounts(clip(true))).toMatchObject({ blur: 0.8, rgb: 0.5, grain: 0 });

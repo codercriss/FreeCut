@@ -1,3 +1,5 @@
+import { motionOf } from "../model/motion";
+import { ADJUSTMENT_ID, withAdjustments } from "../model/adjustment";
 import { filterOf } from "../model/filters";
 import { effectAmounts, hasEffects } from "../model/effects";
 import { maskBox } from "../model/mask";
@@ -104,6 +106,7 @@ export async function exportVideo(
     // load every picture source first, so a missing file is reported before recording starts
     for (const asset of project.assets) {
       if (asset.kind === "audio" || !project.clips.some((c) => c.assetId === asset.id)) continue;
+      if (asset.id === ADJUSTMENT_ID) continue; // no file: only settings
       if (asset.source.type !== "stored")
         throw new Error("Demo footage cannot be exported yet. Use your own media.");
       const blob = await getMedia(asset.source.mediaId);
@@ -209,7 +212,8 @@ export async function exportVideo(
 
     let grade: ReturnType<typeof createGrader> | undefined;
     /** Draw one picture with its place, crop, flip, opacity and blend. */
-    const paint = (clip: Clip, source: CanvasImageSource, w: number, h: number, frame: number) => {
+    const paint = (raw: Clip, source: CanvasImageSource, w: number, h: number, frame: number) => {
+      const clip = withAdjustments(project, raw, Math.floor(frame));
       if (!w || !h) return;
       const look = lookAt(clip, frame);
       const k = Math.min(size.width / w, size.height / h) * look.scale;
@@ -235,6 +239,7 @@ export async function exportVideo(
               effectAmounts(clip),
               frame / project.settings.fps,
               filterOf(clip),
+              motionOf(clip, frame, w / h, size.width / size.height),
             );
       if (clip.mask) {
         const m = maskBox(clip.mask, w * k, h * k);

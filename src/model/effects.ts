@@ -14,6 +14,7 @@ export const EFFECTS = [
   { type: "shake", name: "Shake" },
   { type: "flash", name: "Flash" },
   { type: "mirror", name: "Mirror" },
+  { type: "motionblur", name: "Motion blur" },
 ] as const;
 
 export type EffectType = (typeof EFFECTS)[number]["type"];

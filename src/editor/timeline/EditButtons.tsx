@@ -1,3 +1,4 @@
+import { AdjustmentButton } from "./AdjustmentButton";
 import { CanvasButton } from "./CanvasButton";
 import { BoxSelect, MoreHorizontal, Pencil } from "lucide-react";
 import { ToolGroup } from "./ToolGroup";
@@ -274,6 +275,7 @@ export function EditButtons({ size }: { size: number }) {
       </ToolGroup>
       <ToolGroup label="More" icon={<MoreHorizontal size={size} strokeWidth={1.8} />}>
         <RangeButtons size={size} store={store} newMarkerId={newMarkerId} />
+        <AdjustmentButton size={size} />
         <CanvasButton size={size} />
         <TrackManager size={size} />
         <DesktopExtras

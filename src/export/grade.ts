@@ -1,3 +1,4 @@
+import { STILL, type Motion } from "../model/motion";
 import type { filterOf } from "../model/filters";
 import { effectAmounts } from "../model/effects";
 import type { Adjust, Clip } from "../model/types";
@@ -10,7 +11,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec4 look; uniform vec3 tint; uniform vec4 more; uniform vec2 extra; uniform vec4 fx; uniform float vig; uniform float time; uniform vec2 size; varying vec2 uv; uniform sampler2D image; uniform vec3 k; uniform vec4 key;
+uniform vec4 look; uniform vec3 tint; uniform vec4 motion; uniform vec4 more; uniform vec2 extra; uniform vec4 fx; uniform float vig; uniform float time; uniform vec2 size; varying vec2 uv; uniform sampler2D image; uniform vec3 k; uniform vec4 key;
 vec2 hue(vec3 c) { return vec2(dot(c, vec3(-0.169, -0.331, 0.5)), dot(c, vec3(0.5, -0.419, -0.081))); }
 void main() {
   vec2 p = uv;
@@ -30,6 +31,17 @@ void main() {
     p = (floor(uv * size / block) + 0.5) * block / size;
   }
   vec4 t = texture2D(image, p);
+  if (any(notEqual(motion, vec4(0.0)))) {
+    t = vec4(0.0);
+    for (int i = -6; i <= 6; i++) {
+      float k = float(i) / 12.0;
+      vec2 q = (p - 0.5) * size * (1.0 - motion.z * k);
+      float a0 = -motion.w * k;
+      q = vec2(q.x * cos(a0) - q.y * sin(a0), q.x * sin(a0) + q.y * cos(a0)) / size;
+      t += texture2D(image, q + 0.5 - motion.xy * k);
+    }
+    t /= 13.0;
+  }
   if (fx.y > 0.0) {
     vec2 r = fx.y * (size.x / 60.0) / size;
     for (int x = -1; x <= 1; x++)
@@ -101,6 +113,7 @@ export function createGrader() {
   const key = gl.getUniformLocation(program, "key");
   const lookAt = gl.getUniformLocation(program, "look");
   const more = gl.getUniformLocation(program, "more");
+  const motion = gl.getUniformLocation(program, "motion");
   const extra = gl.getUniformLocation(program, "extra");
   const tint = gl.getUniformLocation(program, "tint");
   const [fx, vig, time, size] = ["fx", "vig", "time", "size"].map((n) =>
@@ -116,7 +129,9 @@ export function createGrader() {
     amounts = effectAmounts(undefined),
     seconds = 0,
     filter: ReturnType<typeof filterOf> = null,
+    move: Motion = STILL,
   ): HTMLCanvasElement => {
+    gl.uniform4f(motion, move.x, move.y, move.zoom, move.turn);
     const { saturation = 1, contrast = 1, lift = 0, strength = 0 } = filter ?? {};
     gl.uniform4f(more, amounts.glitch, amounts.vhs, amounts.glow, amounts.shake);
     gl.uniform2f(extra, amounts.flash, amounts.mirror);

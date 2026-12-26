@@ -1,3 +1,4 @@
+import { ADJUSTMENT_ID } from "./adjustment";
 import type { Asset, Clip, Frame, Id, Project, Track } from "./types";
 
 export const trackById = (p: Project, id: Id): Track | undefined =>
@@ -29,6 +30,7 @@ export function visualLayers(p: Project, frame: Frame): Clip[] {
     if (track.kind === "audio" || track.hidden) continue;
     const hit = p.clips.find((c) => {
       if (c.trackId !== track.id || frame < c.start || frame >= clipEnd(c)) return false;
+      if (c.assetId === ADJUSTMENT_ID) return false; // nothing of its own to draw
       const a = assetById(p, c.assetId);
       return !!a && (a.kind === "video" || a.kind === "image");
     });

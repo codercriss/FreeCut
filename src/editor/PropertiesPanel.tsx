@@ -35,7 +35,8 @@ import { useProject, useProjectStore } from "../store/ProjectContext";
 import { KeyframeButton, NumberBox, Row, SectionHead, Slider } from "../ui/controls";
 
 /* ───────────── properties ───────────── */
-const PROP_TABS = ["Video", "Audio", "Speed", "Animate", "Adjust", "AI stylize"] as const;
+export const PROP_TABS = ["Video", "Audio", "Speed", "Animate", "Adjust", "AI stylize"] as const;
+export type PropTab = (typeof PROP_TABS)[number];
 const SUB_TABS = ["Basic", "Cutout", "Mask", "Canvas"] as const;
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -46,10 +47,11 @@ function useSelectedClip(): Clip | undefined {
   return useProject((p) => (id ? clipById(p, id) : undefined));
 }
 
-export function PropertiesPanel() {
+export function PropertiesPanel({ tab: chosen }: { tab?: PropTab } = {}) {
   const store = useProjectStore();
   const clip = useSelectedClip();
-  const [tab, setTab] = useState<(typeof PROP_TABS)[number]>("Video");
+  const [own, setTab] = useState<PropTab>("Video");
+  const tab = chosen ?? own;
   const [sub, setSub] = useState<(typeof SUB_TABS)[number]>("Basic");
   const [shut, setShut] = useState(false);
 
