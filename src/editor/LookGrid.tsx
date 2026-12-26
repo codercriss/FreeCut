@@ -18,7 +18,7 @@ import { useProject, useProjectStore } from "../store/ProjectContext";
 import { flash } from "../ui/flash";
 import { lookPreviews, sampleCanvas } from "./previews";
 
-const TRANSITIONS = ["fade", "slide", "zoom", "spin", "wipe"] as const;
+const TRANSITIONS = ["dissolve", "fade", "slide", "zoom", "spin", "wipe"] as const;
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** Effects, filters and transitions as a grid of previews. Tapping applies to the selected (or showing) clip. */
@@ -105,7 +105,7 @@ export function LookGrid({ kind }: { kind: "effects" | "filters" | "transition" 
               store.execute(setTransition(c.id, name, Math.round(fps / 2)));
             },
             plain,
-            name ? `ve-try-${name}` : "",
+            name ? `ve-try-${name === "dissolve" ? "fade" : name}` : "",
           ),
         )}
     </div>

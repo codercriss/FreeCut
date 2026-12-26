@@ -5,7 +5,7 @@ import { useProject } from "../store/ProjectContext";
 import { Row } from "../ui/controls";
 import { Card } from "./Card";
 
-const NAMES = ["fade", "slide", "zoom", "spin", "wipe"] as const;
+const NAMES = ["dissolve", "fade", "slide", "zoom", "spin", "wipe"] as const;
 
 /** The join between the selected main-track clip and the one touching it on the right. */
 export function TransitionRow({

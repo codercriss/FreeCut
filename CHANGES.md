@@ -1,4 +1,6 @@
-# CHANGES — v1.49.0 → v1.50.0
+# CHANGES — v1.50.1 → v1.51.0
 
-- Phone: Edit swaps the bottom bar for Video, Audio, Speed, Animate, Adjust, AI stylize; each opens its panel. No second bar inside panels.
-- Effects, Filters and Transition show preview grids.
+- Effects can be reordered and switched off.
+- Cross-dissolve transition.
+- Preview lowers effect resolution when frames drop.
+- Deferred: effect keyframes, .cube import, extra effects and transition options.

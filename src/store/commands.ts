@@ -890,7 +890,8 @@ export const setTransition = (
         return {
           ...c,
           ...(out.has(c.id) ? { transOut: half } : {}),
-          ...(into.has(c.id) ? { transIn: half } : {}),
+          // a dissolve happens entirely on the incoming clip, over its whole length
+          ...(into.has(c.id) ? { transIn: name === "dissolve" ? { name, frames } : half } : {}),
         };
       }),
     };
@@ -959,3 +960,18 @@ export const addAdjustmentLayer = (
     };
   },
 });
+
+/** Switch an effect off or on, or move it one place up (-1) or down (1) in the drawing order. */
+export const arrangeEffect = (clipId: Id, effectId: Id, action: "toggle" | -1 | 1): Command =>
+  clipCmd("clip.arrangeEffect", "Arrange effect", clipId, (c) => {
+    const i = c.effects.findIndex((e) => e.id === effectId);
+    if (i < 0) return c;
+    const effects = [...c.effects];
+    if (action === "toggle") effects[i] = { ...effects[i], off: !effects[i].off };
+    else {
+      const j = i + action;
+      if (j < 0 || j >= effects.length) return c;
+      [effects[i], effects[j]] = [effects[j], effects[i]];
+    }
+    return { ...c, effects };
+  });

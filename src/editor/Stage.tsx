@@ -6,7 +6,7 @@ import { maskPath } from "../model/mask";
 import { KeyCanvas } from "./KeyCanvas";
 import { visualLayers } from "../model/selectors";
 import { flash } from "../ui/flash";
-import { OverlayLayers } from "./OverlayLayers";
+import { Ghost, OverlayLayers } from "./OverlayLayers";
 import { cropPath, cssFilter } from "../model/look";
 import { useFrameBox } from "./useFrameBox";
 import { lookAt } from "../model/keyframes";
@@ -524,6 +524,7 @@ export function Stage({ frame }: { frame: number }) {
   return (
     <div className="ve-video" ref={box.ref}>
       <div className="ve-frame-box" style={{ ...box.style, background }}>
+        <Ghost frame={frame} playing={playing} />
         <div
           className="ve-look"
           style={{

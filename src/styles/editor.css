@@ -3389,3 +3389,65 @@ select.ve-select-field,
     animation: ve-try-wipe 1.8s infinite;
   }
 }
+
+/* the bottom bar springs in like the timeline tools: forwards from the right, back from the left */
+@keyframes ve-slide-back {
+  from {
+    opacity: 0;
+    translate: -26px 0;
+  }
+  60% {
+    opacity: 1;
+    translate: 4px 0;
+  }
+  80% {
+    translate: -1.5px 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ve-mob-toolbar > .ve-mob-tool:not(.ve-mob-collapse) {
+    animation: ve-slide-back 0.42s ease-out backwards;
+    transition:
+      scale 0.3s var(--ve-spring),
+      color 0.2s,
+      background-color 0.2s;
+  }
+  .ve-mob-toolbar.editing > .ve-mob-tool:not(.ve-mob-collapse) {
+    animation-name: ve-slide-in;
+  }
+  .ve-mob-toolbar > .ve-mob-tool:nth-child(3) {
+    animation-delay: 0.025s;
+  }
+  .ve-mob-toolbar > .ve-mob-tool:nth-child(4) {
+    animation-delay: 0.05s;
+  }
+  .ve-mob-toolbar > .ve-mob-tool:nth-child(5) {
+    animation-delay: 0.075s;
+  }
+  .ve-mob-toolbar > .ve-mob-tool:nth-child(n + 6) {
+    animation-delay: 0.1s;
+  }
+  .ve-mob-toolbar > .ve-mob-tool:active {
+    scale: 0.9;
+  }
+}
+
+.ve-fx-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+.ve-fx-tools button {
+  min-width: 34px;
+  height: 28px;
+  border: 1px solid #333338;
+  border-radius: 7px;
+  font-size: 11px;
+}
+.ve-fx-tools button:disabled {
+  opacity: 0.35;
+}

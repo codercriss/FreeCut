@@ -132,7 +132,7 @@ function MobileToolbar({
   onBack: () => void;
 }) {
   return (
-    <nav className="ve-mob-toolbar ve-hide-sb" aria-label="Tools">
+    <nav className={`ve-mob-toolbar ve-hide-sb${editing ? " editing" : ""}`} aria-label="Tools">
       <button
         className="ve-mob-tool ve-mob-collapse"
         aria-label={toolsHidden ? "Show timeline tools" : "Hide timeline tools"}

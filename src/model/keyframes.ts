@@ -51,6 +51,8 @@ function animate(
   const v = EASES.out(Math.max(0, progress));
   const faded = { ...look, opacity: look.opacity * v };
   if (anim.name === "fade") return faded;
+  // a dissolve only fades the new picture in; the old one stays solid underneath
+  if (anim.name === "dissolve") return side < 0 ? faded : look;
   // the new picture is uncovered from the left; the old one is covered the same way
   if (anim.name === "wipe") {
     const gone = (1 - v) * 100;

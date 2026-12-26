@@ -25,6 +25,7 @@ The tour below describes v1.4.1. Where it disagrees with this section, this sect
 - **Adjustment layers** (`model/adjustment.ts`): a clip with no picture; its effects, filter and colour are merged into each clip beneath.
 - **Motion blur** (`model/motion.ts`): how far the picture moves in a frame; the shader averages 13 samples along it.
 - **Phone navigation:** `MobileApp.tsx` swaps the bottom bar for clip tools under Edit. `LookGrid.tsx` shows effects, filters and transitions with previews from `previews.ts`.
+- **Effect order** (`export/drawClip.ts`): one pass per effect. **Cross-dissolve** (`model/dissolve.ts`): the old clip runs on underneath. The preview lowers its shading size when frames drop.
 - **Speed**: `setClipSpeed` changes length, keeping the same footage; preview, sound and export already read `clip.speed`.
 - **Colour**: CSS filters in the preview, the same sums in a WebGL pass (`export/grade.ts`) for export.
 - **Layers and blend**: `visualLayers` stacks main then overlays; `OverlayLayers.tsx` previews them, `paint` in the export draws them.

@@ -84,6 +84,8 @@ export interface ClipEffect {
   name: string;
   /** 0-100; 50 when absent. */
   strength?: number;
+  /** Switched off without being removed. */
+  off?: boolean;
 }
 
 /** Which Properties sections are switched on for this clip (the little checkboxes). */
@@ -133,7 +135,7 @@ export interface Animation {
 }
 
 export interface Transition {
-  name: "fade" | "slide" | "zoom" | "spin" | "wipe";
+  name: "fade" | "slide" | "zoom" | "spin" | "wipe" | "dissolve";
   /** Length of this half in timeline frames. */
   frames: number;
 }

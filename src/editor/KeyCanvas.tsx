@@ -1,6 +1,5 @@
+import { drawClip } from "../export/drawClip";
 import type { Motion } from "../model/motion";
-import { filterOf } from "../model/filters";
-import { effectAmounts } from "../model/effects";
 import { useEffect, useRef } from "react";
 import { createGrader } from "../export/grade";
 import { NO_ADJUST } from "../model/look";
@@ -9,12 +8,26 @@ import type { Clip } from "../model/types";
 let grader: ReturnType<typeof createGrader> | undefined; // one GPU context for the whole preview
 
 /** Green screen and effects in the preview: redraws the sibling video or image through the shader. */
+// The longest side the preview shades. It steps down, and stays down, when frames keep arriving late.
+let cap = 720;
+let late = 0;
+let small: HTMLCanvasElement | undefined;
+
 export function KeyCanvas({ clip, motion }: { clip: Clip; motion?: Motion }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let frame = 0;
+    let last = 0;
     const draw = () => {
       frame = requestAnimationFrame(draw);
+      const now = performance.now();
+      const gap = last ? now - last : 0;
+      last = now;
+      late = gap > 45 && gap < 500 ? late + 1 : Math.max(0, late - 1);
+      if (late > 20 && cap > 360) {
+        cap = Math.round(cap * 0.75);
+        late = 0;
+      }
       const out = ref.current;
       const source = out?.parentElement?.querySelector<HTMLVideoElement | HTMLImageElement>(
         "video, img",
@@ -22,19 +35,30 @@ export function KeyCanvas({ clip, motion }: { clip: Clip; motion?: Motion }) {
       if (!out || !source) return;
       const video = source instanceof HTMLVideoElement;
       if (video && source.readyState < 2) return;
-      const w = video ? source.videoWidth : source.naturalWidth;
-      const h = video ? source.videoHeight : source.naturalHeight;
-      if (!w || !h) return;
+      const fullW = video ? source.videoWidth : source.naturalWidth;
+      const fullH = video ? source.videoHeight : source.naturalHeight;
+      if (!fullW || !fullH) return;
+      const k = Math.min(1, cap / Math.max(fullW, fullH));
+      const w = Math.round(fullW * k);
+      const h = Math.round(fullH * k);
+      let picture: CanvasImageSource = source;
+      if (k < 1) {
+        small ??= document.createElement("canvas");
+        if (small.width !== w || small.height !== h) Object.assign(small, { width: w, height: h });
+        const s = small.getContext("2d")!;
+        s.clearRect(0, 0, w, h);
+        s.drawImage(source, 0, 0, w, h);
+        picture = small;
+      }
       try {
-        const keyed = (grader ??= createGrader())(
-          source,
+        const keyed = drawClip(
+          (grader ??= createGrader()),
+          picture,
           w,
           h,
+          clip,
           NO_ADJUST,
-          clip.chroma,
-          effectAmounts(clip),
           video ? source.currentTime : performance.now() / 1000, // stills animate too
-          filterOf(clip),
           motion,
         );
         if (out.width !== w || out.height !== h) Object.assign(out, { width: w, height: h });

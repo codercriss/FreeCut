@@ -1,7 +1,8 @@
+import { dissolveAt } from "../model/dissolve";
+import { drawClip } from "./drawClip";
 import { motionOf } from "../model/motion";
 import { ADJUSTMENT_ID, withAdjustments } from "../model/adjustment";
-import { filterOf } from "../model/filters";
-import { effectAmounts, hasEffects } from "../model/effects";
+import { hasEffects } from "../model/effects";
 import { maskBox } from "../model/mask";
 import { cssFilter } from "../model/look";
 import { createGrader } from "./grade";
@@ -99,6 +100,7 @@ export async function exportVideo(
   void audio.resume();
   const videos = new Map<string, HTMLVideoElement>();
   const layerVideos = new Map<string, HTMLVideoElement>();
+  const ghosts = new Map<string, HTMLVideoElement>();
   const images = new Map<string, HTMLImageElement>();
   const urls: string[] = [];
   let recorder: MediaRecorder | undefined;
@@ -148,6 +150,20 @@ export async function exportVideo(
       v.pause();
       v.currentTime = clip.sourceIn / fps;
       layerVideos.set(clip.id, v);
+    }
+
+    // the outgoing picture of a dissolve keeps running underneath, so it needs its own video
+    for (const b of project.clips) {
+      const d = dissolveAt(project, b.start);
+      const loaded = d?.to.id === b.id ? videos.get(d.from.assetId) : undefined;
+      if (!d || !loaded) continue;
+      const v = loaded.cloneNode() as HTMLVideoElement;
+      v.muted = true;
+      v.playsInline = true;
+      await v.play().catch(() => undefined);
+      v.pause();
+      v.currentTime = (d.from.sourceIn + d.from.duration * d.from.speed) / fps;
+      ghosts.set(b.id, v);
     }
 
     const out = audio.createMediaStreamDestination();
@@ -230,15 +246,14 @@ export async function exportVideo(
       const picture =
         cssFilter(look.adjust) === "none" && !clip.chroma && !hasEffects(clip)
           ? source
-          : (grade ??= createGrader())(
+          : drawClip(
+              (grade ??= createGrader()),
               source,
               w,
               h,
+              clip,
               look.adjust,
-              clip.chroma,
-              effectAmounts(clip),
               frame / project.settings.fps,
-              filterOf(clip),
               motionOf(clip, frame, w / h, size.width / size.height),
             );
       if (clip.mask) {
@@ -286,6 +301,18 @@ export async function exportVideo(
           drawn += 1;
           g.fillStyle = project.settings.background ?? "#000";
           g.fillRect(0, 0, size.width, size.height);
+          const d = dissolveAt(project, Math.floor(frame));
+          ghosts.forEach((v2, key) => key !== d?.to.id && v2.pause());
+          if (d) {
+            const ghost = ghosts.get(d.to.id);
+            const still = images.get(d.from.assetId);
+            const held = d.from.start + d.from.duration - 1;
+            if (ghost) {
+              if (ghost.paused) void ghost.play().catch(() => undefined);
+              if (ghost.readyState >= 2)
+                paint(d.from, ghost, ghost.videoWidth, ghost.videoHeight, held);
+            } else if (still) paint(d.from, still, still.naturalWidth, still.naturalHeight, held);
+          }
           if (clip && source) paint(clip, source, w, h, frame);
           const above = visualLayers(project, Math.floor(frame)).slice(1);
           layerVideos.forEach((o, id) => !above.some((c) => c.id === id) && o.pause());
@@ -320,7 +347,7 @@ export async function exportVideo(
     return video;
   } finally {
     if (recorder && recorder.state !== "inactive") recorder.stop();
-    [...videos.values(), ...layerVideos.values()].forEach((v) => {
+    [...videos.values(), ...layerVideos.values(), ...ghosts.values()].forEach((v) => {
       v.pause();
       v.removeAttribute("src");
       v.load();

@@ -1,3 +1,4 @@
+import { dissolveAt } from "../model/dissolve";
 import { motionOf } from "../model/motion";
 import { withAdjustments } from "../model/adjustment";
 import { hasEffects } from "../model/effects";
@@ -29,7 +30,35 @@ export function OverlayLayers({ frame, playing }: Props) {
   );
 }
 
-function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
+/** The clip being dissolved away from, under the base picture. Mounted a second early so it is ready. */
+export function Ghost({ frame, playing }: Props) {
+  const fps = useProject((p) => p.settings.fps);
+  const found = useProject((p) => {
+    const d = dissolveAt(p, Math.max(0, frame), fps);
+    return d ? `${d.from.id}|${d.active ? "on" : ""}` : "";
+  });
+  const [id, on] = found.split("|");
+  const clip = useProject((p) => p.clips.find((c) => c.id === id));
+  if (!clip) return null;
+  const held = clip.start + clip.duration - 1;
+  return (
+    <Layer
+      clip={clip}
+      frame={frame}
+      playing={playing}
+      lookFrame={Math.min(frame, held)}
+      hidden={!on}
+    />
+  );
+}
+
+function Layer({
+  clip,
+  frame,
+  playing,
+  lookFrame = frame,
+  hidden,
+}: Props & { clip: Clip; lookFrame?: number; hidden?: boolean }) {
   const asset: Asset | undefined = useProject((p) => assetById(p, clip.assetId));
   const fps = useProject((p) => p.settings.fps);
   const ratio = useProject((p) => p.settings.width / p.settings.height);
@@ -49,8 +78,8 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
   }, [time, playing, clip.speed, url]);
 
   if (!url || !asset) return null;
-  const shown = withAdjustments(project, clip, frame);
-  const look = lookAt(shown, frame);
+  const shown = withAdjustments(project, clip, lookFrame);
+  const look = lookAt(shown, lookFrame);
   const picture = asset.width && asset.height ? asset.width / asset.height : ratio;
   const sx = look.flipX ? -look.scale : look.scale;
   const sy = look.flipY ? -look.scale : look.scale;
@@ -60,7 +89,7 @@ function Layer({ clip, frame, playing }: Props & { clip: Clip }) {
       style={{
         transform: `translate(${look.x}%, ${look.y}%) rotate(${look.rotation}deg) scale(${sx}, ${sy})`,
         clipPath: cropPath(look.crop, picture, ratio),
-        opacity: look.opacity,
+        opacity: hidden ? 0 : look.opacity,
         mixBlendMode: look.blend,
         filter: cssFilter(look.adjust),
       }}
