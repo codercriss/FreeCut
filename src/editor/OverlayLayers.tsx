@@ -1,3 +1,4 @@
+import { handoffAt } from "../model/handoff";
 import { dissolveAt } from "../model/dissolve";
 import { motionOf } from "../model/motion";
 import { withAdjustments } from "../model/adjustment";
@@ -27,6 +28,27 @@ export function OverlayLayers({ frame, playing }: Props) {
         <Layer key={clip.id} clip={clip} frame={frame} playing={playing} />
       ))}
     </>
+  );
+}
+
+/**
+ * While playing: the next clip, loaded a moment early and shown from the cut until the main video has caught up, so
+ * picture and sound run on without a stop.
+ */
+export function Handoff({ frame, playing }: Props) {
+  const fps = useProject((p) => p.settings.fps);
+  const id = useProject((p) => handoffAt(p, frame, Math.round(1.5 * fps), fps)?.id ?? "");
+  const clip = useProject((p) => p.clips.find((c) => c.id === id));
+  if (!playing || !clip) return null;
+  const waiting = frame < clip.start;
+  return (
+    <Layer
+      key={clip.id}
+      clip={clip}
+      frame={Math.max(frame, clip.start)}
+      playing={!waiting}
+      hidden={waiting}
+    />
   );
 }
 
@@ -98,7 +120,21 @@ function Layer({
         {asset.kind === "image" ? (
           <img src={url} alt="" />
         ) : (
-          <video ref={video} src={url} muted playsInline preload="auto" />
+          <video
+            ref={video}
+            src={url}
+            muted
+            playsInline
+            preload="auto"
+            onLoadedData={(e) => {
+              const v = e.currentTarget;
+              if (v.paused && !playing)
+                v.play()?.then(
+                  () => v.pause(),
+                  () => undefined,
+                );
+            }}
+          />
         )}
         {(shown.chroma || hasEffects(shown)) && (
           <KeyCanvas clip={shown} motion={motionOf(shown, frame, picture, ratio)} />

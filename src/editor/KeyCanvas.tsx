@@ -29,9 +29,9 @@ export function KeyCanvas({ clip, motion }: { clip: Clip; motion?: Motion }) {
         late = 0;
       }
       const out = ref.current;
-      const source = out?.parentElement?.querySelector<HTMLVideoElement | HTMLImageElement>(
-        "video, img",
-      );
+      // the video first: its poster image sits before it, and shading that would freeze the picture
+      const source =
+        out?.parentElement?.querySelector("video") ?? out?.parentElement?.querySelector("img");
       if (!out || !source) return;
       const video = source instanceof HTMLVideoElement;
       if (video && source.readyState < 2) return;

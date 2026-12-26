@@ -1,6 +1,4 @@
-# CHANGES — v1.50.1 → v1.51.0
+# CHANGES — v1.51.0 → v1.51.1
 
-- Effects can be reordered and switched off.
-- Cross-dissolve transition.
-- Preview lowers effect resolution when frames drop.
-- Deferred: effect keyframes, .cube import, extra effects and transition options.
+- Fixed: preview picture froze when an effect or filter was on (it was shading the thumbnail).
+- Cuts: sound no longer waits for the picture; the next clip is loaded early to cover the change. **Not tested on a device.**
