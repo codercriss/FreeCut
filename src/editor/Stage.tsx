@@ -513,7 +513,9 @@ export function Stage({ frame }: { frame: number }) {
     !look.rotation &&
     !clip?.keyframes?.length &&
     !clip?.animIn &&
-    !clip?.animOut;
+    !clip?.animOut &&
+    !clip?.transIn &&
+    !clip?.transOut;
   const box = useFrameBox(ratio, plain ? Math.min(1, picture / ratio) : 1);
   return (
     <div className="ve-video" ref={box.ref}>

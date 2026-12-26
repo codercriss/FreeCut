@@ -1,3 +1,4 @@
+import { filterOf } from "../model/filters";
 import { effectAmounts } from "../model/effects";
 import { useEffect, useRef } from "react";
 import { createGrader } from "../export/grade";
@@ -31,7 +32,8 @@ export function KeyCanvas({ clip }: { clip: Clip }) {
           NO_ADJUST,
           clip.chroma,
           effectAmounts(clip),
-          video ? source.currentTime : 0,
+          video ? source.currentTime : performance.now() / 1000, // stills animate too
+          filterOf(clip),
         );
         if (out.width !== w || out.height !== h) Object.assign(out, { width: w, height: h });
         const g = out.getContext("2d")!;

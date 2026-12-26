@@ -1,3 +1,4 @@
+import type { Transition } from "../model/types";
 import type { Pose } from "../model/gesture";
 import type { Animation } from "../model/types";
 import { NO_ADJUST, NO_CROP } from "../model/look";
@@ -239,12 +240,18 @@ export const splitClip = (clipId: Id, atFrame: Frame, newClipId: Id): Command =>
       linkId: clip.linkId && `${clip.linkId}/${atFrame}`, // the two right halves pair up with each other
       start: atFrame,
       duration: end - atFrame,
+      transIn: undefined,
       animIn: undefined, // the entrance stays with the first piece, the exit with the second
       // source frames used by the first piece = its timeline length × speed (kept whole: the model is in whole frames)
       sourceIn: clip.sourceIn + Math.round(firstLength * clip.speed),
     };
     const clips = [...p.clips];
-    clips.splice(i, 1, { ...clip, duration: firstLength, animOut: undefined }, second);
+    clips.splice(
+      i,
+      1,
+      { ...clip, duration: firstLength, animOut: undefined, transOut: undefined },
+      second,
+    );
     return { ...p, clips };
   },
 });
@@ -849,3 +856,56 @@ export const setEffectStrength = (clipId: Id, effectId: Id, value: number): Comm
     },
     true,
   );
+
+/** Main-track clips that touch: each pair can have a transition. */
+export const touchingPairs = (p: Project): [Clip, Clip][] => {
+  const main = p.tracks.find((t) => t.kind === "main")?.id;
+  const clips = p.clips.filter((c) => c.trackId === main).sort((a, b) => a.start - b.start);
+  return clips
+    .slice(1)
+    .map((b, i): [Clip, Clip] => [clips[i], b])
+    .filter(([a, b]) => a.start + a.duration === b.start);
+};
+
+/** Set the transition after `clipId`, or after every clip with `all`. `frames` is the whole length. */
+export const setTransition = (
+  clipId: Id,
+  name: Transition["name"] | undefined,
+  frames: Frame,
+  all = false,
+): Command => ({
+  type: "clip.transition",
+  label: "Transition",
+  apply: (p) => {
+    const half = name && { name, frames: Math.max(1, Math.round(frames / 2)) };
+    const pairs = touchingPairs(p).filter(([a]) => all || a.id === clipId);
+    if (pairs.length === 0) return p;
+    const out = new Set(pairs.map(([a]) => a.id));
+    const into = new Set(pairs.map(([, b]) => b.id));
+    return {
+      ...p,
+      clips: p.clips.map((c) => {
+        if (!out.has(c.id) && !into.has(c.id)) return c;
+        return {
+          ...c,
+          ...(out.has(c.id) ? { transOut: half } : {}),
+          ...(into.has(c.id) ? { transIn: half } : {}),
+        };
+      }),
+    };
+  },
+});
+
+/** Choose a filter preset (or none) for a clip, or for every clip with `all`. */
+export const setFilterName = (clipId: Id, name: string | undefined, all = false): Command => ({
+  type: "clip.filterName",
+  label: "Filter",
+  apply: (p) => ({
+    ...p,
+    clips: p.clips.map((c) => {
+      if (!all && c.id !== clipId) return c;
+      const filter = name ? { name, strength: c.filter?.strength ?? 80 } : null;
+      return { ...c, filter, sections: { ...c.sections, filters: true } };
+    }),
+  }),
+});

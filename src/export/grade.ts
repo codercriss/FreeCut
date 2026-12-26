@@ -1,3 +1,4 @@
+import type { filterOf } from "../model/filters";
 import { effectAmounts } from "../model/effects";
 import type { Adjust, Clip } from "../model/types";
 
@@ -9,10 +10,21 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec4 fx; uniform float vig; uniform float time; uniform vec2 size; varying vec2 uv; uniform sampler2D image; uniform vec3 k; uniform vec4 key;
+uniform vec4 look; uniform vec3 tint; uniform vec4 more; uniform vec2 extra; uniform vec4 fx; uniform float vig; uniform float time; uniform vec2 size; varying vec2 uv; uniform sampler2D image; uniform vec3 k; uniform vec4 key;
 vec2 hue(vec3 c) { return vec2(dot(c, vec3(-0.169, -0.331, 0.5)), dot(c, vec3(0.5, -0.419, -0.081))); }
 void main() {
   vec2 p = uv;
+  if (extra.y > 0.0 && p.x > 0.5) p.x = 1.0 - p.x; // mirror the left half
+  if (more.a > 0.0) {
+    float zoom = 1.0 - more.a * 0.08; // a little closer, so the edges never show
+    p = (p - 0.5) * zoom + 0.5 + more.a * 0.035 * vec2(sin(time * 47.0), cos(time * 39.0));
+  }
+  if (more.x > 0.0) {
+    float band = floor(p.y * 14.0);
+    float n = fract(sin(band * 91.7 + floor(time * 9.0) * 13.3) * 437.5);
+    if (n > 0.7) p.x += (n - 0.85) * more.x * 0.6;
+  }
+  if (more.y > 0.0) p.x += sin(p.y * 90.0 + time * 12.0) * 0.004 * more.y;
   if (fx.x > 0.0) {
     float block = 1.0 + fx.x * size.x / 18.0;
     p = (floor(uv * size / block) + 0.5) * block / size;
@@ -24,6 +36,11 @@ void main() {
       for (int y = -1; y <= 1; y++) t += texture2D(image, p + vec2(float(x), float(y)) * r);
     t /= 10.0;
   }
+  if (more.y > 0.0 || more.x > 0.0) {
+    float d = 0.012 * max(more.y, more.x);
+    t.r = texture2D(image, p + vec2(d, 0.0)).r;
+    t.b = texture2D(image, p - vec2(d, 0.0)).b;
+  }
   if (fx.z > 0.0) {
     t.r = texture2D(image, p + vec2(fx.z * 0.03, 0.0)).r;
     t.b = texture2D(image, p - vec2(fx.z * 0.03, 0.0)).b;
@@ -31,8 +48,22 @@ void main() {
   vec3 c = clamp(t.rgb * k.x, 0.0, 1.0);
   c = clamp((c - 0.5) * k.y + 0.5, 0.0, 1.0);
   c = clamp(mix(vec3(dot(c, vec3(0.213, 0.715, 0.072))), c, k.z), 0.0, 1.0);
+  if (look.a > 0.0) {
+    vec3 g = mix(vec3(dot(c, vec3(0.213, 0.715, 0.072))), c, look.x);
+    g = clamp(((g - 0.5) * look.y + 0.5) * tint + look.z, 0.0, 1.0);
+    c = mix(c, g, look.a);
+  }
   float a = t.a;
   if (key.a > 0.0) a *= smoothstep(key.a, key.a + 0.08, distance(hue(t.rgb), hue(key.rgb)));
+  if (more.z > 0.0) {
+    vec3 halo = vec3(0.0);
+    for (int x = -2; x <= 2; x++)
+      for (int y = -2; y <= 2; y++)
+        halo += max(texture2D(image, p + vec2(float(x), float(y)) * size.x / 130.0 / size).rgb - 0.45, 0.0);
+    c = clamp(c + halo / 25.0 * more.z * 2.4, 0.0, 1.0);
+  }
+  if (more.y > 0.0) c *= 1.0 - more.y * 0.22 * step(0.5, fract(uv.y * size.y / 4.0));
+  if (extra.x > 0.0) c = mix(c, vec3(1.0), extra.x * pow(max(sin(time * 12.566), 0.0), 10.0));
   if (fx.w > 0.0) {
     float noise = fract(sin(dot(uv * size + mod(time, 10.0) * 61.0, vec2(12.9898, 78.233))) * 43758.5453);
     c += (noise - 0.5) * fx.w * 0.6;
@@ -68,6 +99,10 @@ export function createGrader() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const k = gl.getUniformLocation(program, "k");
   const key = gl.getUniformLocation(program, "key");
+  const lookAt = gl.getUniformLocation(program, "look");
+  const more = gl.getUniformLocation(program, "more");
+  const extra = gl.getUniformLocation(program, "extra");
+  const tint = gl.getUniformLocation(program, "tint");
   const [fx, vig, time, size] = ["fx", "vig", "time", "size"].map((n) =>
     gl.getUniformLocation(program, n),
   );
@@ -80,7 +115,13 @@ export function createGrader() {
     chroma?: Clip["chroma"],
     amounts = effectAmounts(undefined),
     seconds = 0,
+    filter: ReturnType<typeof filterOf> = null,
   ): HTMLCanvasElement => {
+    const { saturation = 1, contrast = 1, lift = 0, strength = 0 } = filter ?? {};
+    gl.uniform4f(more, amounts.glitch, amounts.vhs, amounts.glow, amounts.shake);
+    gl.uniform2f(extra, amounts.flash, amounts.mirror);
+    gl.uniform4f(lookAt, saturation, contrast, lift, strength);
+    gl.uniform3f(tint, ...(filter?.tint ?? [1, 1, 1]));
     gl.uniform4f(fx, amounts.pixelate, amounts.blur, amounts.rgb, amounts.grain);
     gl.uniform1f(vig, amounts.vignette);
     gl.uniform1f(time, seconds);

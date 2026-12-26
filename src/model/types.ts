@@ -132,6 +132,12 @@ export interface Animation {
   frames: number;
 }
 
+export interface Transition {
+  name: "fade" | "slide" | "zoom" | "spin" | "wipe";
+  /** Length of this half in timeline frames. */
+  frames: number;
+}
+
 export interface ClipTransform {
   /**
    * UI-semantic "Zoom" slider value 0–100 (50 = default). 50 is normal size (see model/look.ts).
@@ -151,6 +157,9 @@ export interface Clip {
   assetId: Id;
   /** This video clip's sound was moved to its own clip on an audio track, so it plays none itself. */
   detached?: boolean;
+  /** The two halves of a transition: entering from the previous clip, leaving for the next. */
+  transIn?: Transition;
+  transOut?: Transition;
   /** Shape the picture is cut to; size is a percentage of the largest that fits. */
   mask?: { shape: "circle" | "rounded" | "cinema"; size: number };
   /** Colour made see-through (green screen); strength 1-100. */

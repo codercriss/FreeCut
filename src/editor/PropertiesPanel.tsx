@@ -1,3 +1,5 @@
+import { FILTERS } from "../model/filters";
+import { TransitionRow } from "./TransitionRow";
 import { Fragment } from "react";
 import { AddEffect, EffectStrength } from "./EffectControls";
 import { MaskKey } from "./MaskKey";
@@ -25,6 +27,7 @@ import {
   setClipPlace,
   setClipSectionEnabled,
   setClipZoom,
+  setFilterName,
   setFilterStrength,
 } from "../store/commands";
 import { useStore } from "../store/createStore";
@@ -55,7 +58,13 @@ export function PropertiesPanel() {
   const extra = (c: Clip) => {
     const run = (cmd: ReturnType<typeof setClipOpacity>) => store.execute(cmd);
     if (tab === "Speed") return <SpeedRow clip={c} />;
-    if (tab === "Animate") return <AnimationRow clip={c} run={run} />;
+    if (tab === "Animate")
+      return (
+        <>
+          <TransitionRow clip={c} run={run} />
+          <AnimationRow clip={c} run={run} />
+        </>
+      );
     if (tab === "Adjust") return <ColourSection clip={c} run={run} />;
     if (tab === "Video" && sub === "Mask") return <MaskKey part="mask" clip={c} run={run} />;
     if (tab === "Video" && sub === "Cutout") return <MaskKey part="chroma" clip={c} run={run} />;
@@ -156,8 +165,28 @@ function ClipBasic({ clip, shut, onShut, run }: BasicProps) {
         />
         <div className="ve-sec-body">
           <Row label="Name">
-            <span className="ve-val">{clip.filter?.name ?? "None"}</span>
+            <select
+              className="ve-select-field"
+              aria-label="Filter"
+              value={clip.filter?.name ?? ""}
+              onChange={(e) => run(setFilterName(id, e.target.value || undefined))}
+            >
+              <option value="">None</option>
+              {Object.keys(FILTERS).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+              {clip.filter && !(clip.filter.name in FILTERS) && <option>{clip.filter.name}</option>}
+            </select>
           </Row>
+          {clip.filter && (
+            <div className="ve-curves">
+              <button onClick={() => run(setFilterName(id, clip.filter?.name, true))}>
+                Apply to all clips
+              </button>
+            </div>
+          )}
           <Row label="Strength">
             <Slider
               label="Filter strength"

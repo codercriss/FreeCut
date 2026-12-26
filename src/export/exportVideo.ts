@@ -1,3 +1,4 @@
+import { filterOf } from "../model/filters";
 import { effectAmounts, hasEffects } from "../model/effects";
 import { maskBox } from "../model/mask";
 import { cssFilter } from "../model/look";
@@ -233,6 +234,7 @@ export async function exportVideo(
               clip.chroma,
               effectAmounts(clip),
               frame / project.settings.fps,
+              filterOf(clip),
             );
       if (clip.mask) {
         const m = maskBox(clip.mask, w * k, h * k);
