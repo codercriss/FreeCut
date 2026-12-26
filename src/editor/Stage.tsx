@@ -6,7 +6,7 @@ import { maskPath } from "../model/mask";
 import { KeyCanvas } from "./KeyCanvas";
 import { visualLayers } from "../model/selectors";
 import { flash } from "../ui/flash";
-import { Ghost, Handoff, OverlayLayers } from "./OverlayLayers";
+import { Ghost, OverlayLayers } from "./OverlayLayers";
 import { cropPath, cssFilter } from "../model/look";
 import { useFrameBox } from "./useFrameBox";
 import { lookAt } from "../model/keyframes";
@@ -497,8 +497,7 @@ export function Stage({ frame }: { frame: number }) {
     if (!playing || !was.playing) return;
     if ((source && source !== was.source) || frame < was.frame - 2) {
       setTurn((t) => t + 1);
-      // at a cut the sound runs on; only a jump back (a loop) is planned again
-      if (frame < was.frame - 2) controls.restart();
+      controls.restart();
     }
   }, [source, frame, playing, controls]);
   const project = useProject((p) => p);
@@ -559,7 +558,6 @@ export function Stage({ frame }: { frame: number }) {
             )}
           </div>
         </div>
-        <Handoff frame={frame} playing={playing} />
         <OverlayLayers frame={frame} playing={playing} />
         <Handles frame={frame} playing={playing} />
       </div>

@@ -1,4 +1,3 @@
-import { handoffAt } from "../model/handoff";
 import { dissolveAt } from "../model/dissolve";
 import { drawClip } from "./drawClip";
 import { motionOf } from "../model/motion";
@@ -283,12 +282,6 @@ export async function exportVideo(
         const clip = activeVisualClip(project, Math.floor(frame));
         const v = clip && videos.get(clip.assetId);
         videos.forEach((other) => other !== v && other.pause());
-        const next = handoffAt(project, Math.floor(frame), fps, 0);
-        const ready = next && videos.get(next.assetId);
-        if (next && ready && ready !== v && !ready.seeking) {
-          const at = next.sourceIn / fps;
-          if (Math.abs(ready.currentTime - at) > 0.05) ready.currentTime = at;
-        }
         let source: CanvasImageSource | undefined = clip && images.get(clip.assetId);
         let w = 0;
         let h = 0;

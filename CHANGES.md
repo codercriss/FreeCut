@@ -1,4 +1,5 @@
-# CHANGES — v1.51.0 → v1.51.1
+# CHANGES — v1.51.1 → v1.51.2
 
-- Fixed: preview picture froze when an effect or filter was on (it was shading the thumbnail).
-- Cuts: sound no longer waits for the picture; the next clip is loaded early to cover the change. **Not tested on a device.**
+- Reverted 1.51.1’s early clip loading (black video and blank export preview on iPhone are suspected to come from it).
+- Kept: effects no longer freeze the picture; thumbnail shown until the video has a picture.
+- **Still open:** short freeze between clips.
